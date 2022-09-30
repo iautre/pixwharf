@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	"github.com/iautre/imgo/model"
+	"github.com/iautre/imgcloud/model"
 )
 
 // Handler 存储策略适配器

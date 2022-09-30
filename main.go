@@ -2,7 +2,7 @@ package main
 
 import (
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgo/router"
+	"github.com/iautre/imgcloud/router"
 )
 
 func main() {

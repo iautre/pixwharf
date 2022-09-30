@@ -8,24 +8,26 @@ import (
 	"time"
 
 	"github.com/iautre/gowk"
+	"github.com/iautre/gowk/conf"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type File struct {
-	Id     primitive.ObjectID `json:"-" bson:"_id,omitempty"`
-	Key    string             `json:"key,omitempty" bson:"-"`
-	Type   string             `json:"type" bson:"type"`
-	Name   string             `json:"name" bson:"name"`
-	Ext    string             `json:"ext" bson:"ext"`
-	Path   string             `json:"path" bson:"path"`
-	Md5    string             `json:"md5" bson:"md5"`
-	Sha256 string             `json:"sha256" bson:"sha256"`
-	Size   int64              `json:"size" bson:"size"`
-	Width  uint               `json:"width" bson:"width"`
-	Height uint               `json:"height" bson:"height"`
-	Time   gowk.Time          `json:"time" bson:"time"`
+	Id      primitive.ObjectID `json:"-" bson:"_id,omitempty"`
+	Key     string             `json:"key,omitempty" bson:"-"`
+	Type    string             `json:"type" bson:"type"`
+	Name    string             `json:"name" bson:"name"`
+	Ext     string             `json:"ext" bson:"ext"`
+	Path    string             `json:"path" bson:"path"`
+	Md5     string             `json:"md5" bson:"md5"`
+	Sha256  string             `json:"sha256" bson:"sha256"`
+	Size    int64              `json:"size" bson:"size"`
+	Width   uint               `json:"width" bson:"width"`
+	Height  uint               `json:"height" bson:"height"`
+	Time    gowk.Time          `json:"time" bson:"time"`
+	Deleted gowk.Time          `json:"deleted" bson:"deleted"`
 }
 
 func NewFile(types string, name string, size int64) *File {
@@ -45,7 +47,7 @@ func NewFile(types string, name string, size int64) *File {
 }
 
 func (f *File) Database() string {
-	return "file"
+	return conf.Mongo.Name
 }
 func (f *File) Table() string {
 	return "file"
@@ -57,6 +59,22 @@ func (f *File) Add(ctx context.Context) error {
 	}
 	f.Id = _id
 	_, err = f.Collection().InsertOne(ctx, f)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+func (f *File) Delete(ctx context.Context) error {
+	_id, err := primitive.ObjectIDFromHex(f.Key)
+	if err != nil {
+		return err
+	}
+	update := bson.D{
+		{"$set", bson.D{
+			{"deleted", gowk.Now()},
+		}},
+	}
+	_, err = f.Collection().UpdateByID(ctx, _id, update)
 	if err != nil {
 		return err
 	}
@@ -76,23 +94,24 @@ func (f *File) Collection() *mongo.Collection {
 }
 
 type Outside struct {
-	FileKey string `json:"fileKey" bson:"fileKey"`
-	AppName string `json:"appName" bson:"appName"`
-	BizName string `json:"bizName" bson:"bizName"`
-	BizKey  string `json:"bizKey" bson:"bizKey"`
+	FileKey string `json:"-" form:"-" bson:"fileKey"`
+	AppKey  string `json:"-" form:"-" bson:"appKey"`
+	BizName string `json:"bizName" form:"bizName" bson:"bizName"`
+	BizKey  string `json:"bizKey" form:"bizKey" bson:"bizKey"`
+	Info    string `json:"info" form:"info" bson:"info"`
 }
 
 func (f *Outside) Database() string {
-	return "file"
+	return conf.Mongo.Name
 }
 func (f *Outside) Table() string {
 	return "outside"
 }
 
-func NewOutside(fileKey, appName, bizName, bizKey string) *Outside {
+func NewOutside(fileKey, appKey, bizName, bizKey string) *Outside {
 	return &Outside{
 		FileKey: fileKey,
-		AppName: appName,
+		AppKey:  appKey,
 		BizName: bizName,
 		BizKey:  bizKey,
 	}

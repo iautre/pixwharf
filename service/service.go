@@ -7,9 +7,9 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
-	"github.com/iautre/imgo/filesystem"
-	"github.com/iautre/imgo/filesystem/driver"
-	"github.com/iautre/imgo/model"
+	"github.com/iautre/imgcloud/filesystem"
+	"github.com/iautre/imgcloud/filesystem/driver"
+	"github.com/iautre/imgcloud/model"
 )
 
 type Service struct {
@@ -20,7 +20,7 @@ func NewService() *Service {
 	return s
 }
 
-func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipart.FileHeader) {
+func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipart.FileHeader, outside *model.Outside) *model.File {
 	fs := s.GetFileSystem()
 	types := head.Header.Get("Content-Type")
 	fileModel := model.NewFile(types, head.Filename, head.Size)
@@ -33,7 +33,20 @@ func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipa
 	if err != nil {
 		gowk.Panic(gowk.ERR, err.Error())
 	}
+	outside.FileKey = fileModel.Key
+	outside.Add(ctx)
+	return fileModel
 }
+func (s *Service) Delete(ctx context.Context, fileName string) {
+	fileModel := model.File{
+		Key: fileName,
+	}
+	err := fileModel.Delete(ctx)
+	if err != nil {
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+}
+
 func (s *Service) Get(ctx context.Context, key string) (*model.File, io.ReadCloser) {
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/iautre/gowk"
+	"github.com/iautre/gowk/conf"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -14,7 +15,7 @@ type Account struct {
 }
 
 func (f *Account) Database() string {
-	return "file"
+	return conf.Mongo.Name
 }
 func (f *Account) Table() string {
 	return "account"

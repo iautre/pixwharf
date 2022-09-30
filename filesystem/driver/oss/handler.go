@@ -5,7 +5,7 @@ import (
 	"io"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/iautre/imgo/model"
+	"github.com/iautre/imgcloud/model"
 )
 
 // Driver 阿里云OSS策略适配器

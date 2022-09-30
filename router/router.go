@@ -8,7 +8,7 @@ import (
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/auth"
 	"github.com/iautre/gowk/log"
-	"github.com/iautre/imgo/service"
+	"github.com/iautre/imgcloud/service"
 )
 
 func Routers() *gin.Engine {
@@ -45,11 +45,14 @@ func Routers() *gin.Engine {
 	//登陆
 	auth.Router(router.Group("/api"))
 	// 访问
-	router.GET("/:key/info", fileController.Info)
-	router.GET("/:key", fileController.Preview)
-	//需要认证的
-	routerGroup := router.Group("/api", auth.Middleware)
-	//	上传
-	routerGroup.POST("/upload", fileController.Upload)
+	// router.GET("/:name/info", fileController.Info)
+	router.GET("/:name/:tp", fileController.Preview)
+
+	// //需要认证的
+	// routerGroup := router.Group("/", auth.Middleware)
+	// //	上传
+	// routerGroup.POST(":key", fileController.Upload)
+	router.POST(":key", fileController.Upload)
+	router.DELETE(":key/:name", fileController.Delete)
 	return router
 }

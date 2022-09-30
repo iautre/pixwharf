@@ -13,9 +13,9 @@ func NewAccount() *Account {
 
 func (a *Account) CheckByUsernameAndPassword(username string, password string) (string, bool) {
 	if username == "abcd" && password == "123456" {
-		return "aaaaaa", true
+		return "aaaaaa", false
 	}
-	return "", true
+	return "", false
 }
 func (a *Account) CheckApiKey(key string) (string, bool) {
 	if key == "abcd" {

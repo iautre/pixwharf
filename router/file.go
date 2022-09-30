@@ -1,12 +1,22 @@
 package router
 
 import (
+	"fmt"
+
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgo/service"
+	"github.com/iautre/imgcloud/model"
+	"github.com/iautre/imgcloud/service"
 )
 
 var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
+
+type FileRes struct {
+	Key  string `json:"key"`
+	Url  string `json:"url"`
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+}
 
 type FileController struct {
 }
@@ -15,27 +25,49 @@ func NewFileController() *FileController {
 	return &FileController{}
 }
 
-//上传
-func (fc *FileController) Upload(c *gin.Context) {
-	file, head, _ := c.Request.FormFile("file")
+// 上传
+func (fc *FileController) Upload(ctx *gin.Context) {
+	appKey := ctx.Param("key")
+	service.NewApp().CheckAppKey(ctx, appKey)
+	file, head, _ := ctx.Request.FormFile("file")
 	service := service.NewService()
-	service.Upload(c, file, head)
-	gowk.Response().Success(c, nil)
+	data := &model.Outside{}
+	err := ctx.ShouldBind(data)
+	if err != nil {
+		gowk.Panic(gowk.ERR, "参数错误")
+	}
+	data.AppKey = appKey
+	res := service.Upload(ctx, file, head, data)
+	fileRes := &FileRes{
+		Url:  fmt.Sprintf("https://p1.example.net/%s/0", res.Key),
+		Name: res.Name,
+		Size: res.Size,
+		Key:  res.Key,
+	}
+	gowk.Response().Success(ctx, fileRes)
 }
 
-//预览
-func (fileController *FileController) Preview(c *gin.Context) {
-	key := c.Param("key")
+// 删除
+func (fc *FileController) Delete(ctx *gin.Context) {
+	service.NewApp().CheckAppKey(ctx, ctx.Param("key"))
 	service := service.NewService()
-	file, body := service.Get(c, key)
+	service.Delete(ctx, ctx.Param("name"))
+	gowk.Response().Success(ctx, nil)
+}
+
+// 预览
+func (fileController *FileController) Preview(ctx *gin.Context) {
+	key := ctx.Param("name")
+	service := service.NewService()
+	file, body := service.Get(ctx, key)
 	defer body.Close()
-	c.DataFromReader(200, file.Size, file.Type, body, nil)
+	ctx.DataFromReader(200, file.Size, file.Type, body, nil)
 }
 
-//详细信息
-func (fileController *FileController) Info(c *gin.Context) {
-	key := c.Param("key")
+// 详细信息
+func (fileController *FileController) Info(ctx *gin.Context) {
+	key := ctx.Param("key")
 	service := service.NewService()
-	file := service.GetInfo(c, key)
-	gowk.Response().Success(c, file)
+	file := service.GetInfo(ctx, key)
+	gowk.Response().Success(ctx, file)
 }
