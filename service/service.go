@@ -1,0 +1,75 @@
+package service
+
+import (
+	"context"
+	"io"
+	"mime/multipart"
+
+	"github.com/iautre/gowk"
+	"github.com/iautre/gowk/conf"
+	"github.com/iautre/imgo/filesystem"
+	"github.com/iautre/imgo/filesystem/driver"
+	"github.com/iautre/imgo/model"
+)
+
+type Service struct {
+}
+
+func NewService() *Service {
+	s := &Service{}
+	return s
+}
+
+func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipart.FileHeader) {
+	fs := s.GetFileSystem()
+	types := head.Header.Get("Content-Type")
+	fileModel := model.NewFile(types, head.Filename, head.Size)
+	err := fs.Put(ctx, fileModel, file)
+	if err != nil {
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	//入库
+	err = fileModel.Add(ctx)
+	if err != nil {
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+}
+func (s *Service) Get(ctx context.Context, key string) (*model.File, io.ReadCloser) {
+	fileModel := &model.File{}
+	file, err := fileModel.GetByKey(ctx, key)
+	if err != nil {
+		gowk.Panic(gowk.ERR_DBERR, err.Error())
+	}
+	fs := s.GetFileSystem()
+	body, err := fs.Get(ctx, file.Path)
+	if err != nil {
+		gowk.Panic(gowk.ERR_DBERR, err.Error())
+	}
+	return file, body
+}
+func (s *Service) GetInfo(ctx context.Context, key string) *model.File {
+	fileModel := &model.File{}
+	file, err := fileModel.GetByKey(ctx, key)
+	if err != nil {
+		gowk.Panic(gowk.ERR_DBERR, err.Error())
+	}
+	return file
+}
+func (s *Service) GetFileSystem() driver.Handler {
+	// dirver := &model.Driver{
+	// 	Endpoint: conf.GetString("oss.endpoint"),
+	// 	Bucket:   conf.GetString("oss.bucket"),
+	// 	Key:      conf.GetString("oss.key"),
+	// 	Secret:   conf.GetString("oss.secret"),
+	// }
+	dirver := &model.Driver{}
+	err := conf.Section("oss").MapTo(dirver)
+	if err != nil {
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	fs, err := filesystem.NewFileSystem(dirver)
+	if err != nil {
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	return fs
+}
