@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/auth"
+	"github.com/iautre/gowk/conf"
 	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/service"
 )
@@ -34,7 +35,7 @@ func Routers() *gin.Engine {
 	})
 	router.Use(mwCORS)
 
-	log.SetMongo(gowk.Mongo().Database("file"))
+	log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
 	log.SetLevel(log.TraceLevel)
 	router.Use(gowk.Middleware().Recover(), log.RequestMiddleware())
 	fileController := NewFileController()
