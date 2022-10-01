@@ -7,6 +7,7 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
+	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/filesystem"
 	"github.com/iautre/imgcloud/filesystem/driver"
 	"github.com/iautre/imgcloud/model"
@@ -26,11 +27,13 @@ func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipa
 	fileModel := model.NewFile(types, head.Filename, head.Size)
 	err := fs.Put(ctx, fileModel, file)
 	if err != nil {
+		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	//入库
 	err = fileModel.Add(ctx)
 	if err != nil {
+		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	outside.FileKey = fileModel.Key

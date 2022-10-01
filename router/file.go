@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
+	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/model"
 	"github.com/iautre/imgcloud/service"
 )
@@ -29,11 +30,16 @@ func NewFileController() *FileController {
 func (fc *FileController) Upload(ctx *gin.Context) {
 	appKey := ctx.Param("key")
 	service.NewApp().CheckAppKey(ctx, appKey)
-	file, head, _ := ctx.Request.FormFile("file")
+	file, head, err := ctx.Request.FormFile("file")
+	if err != nil {
+		log.Error(ctx, err)
+		gowk.Panic(gowk.ERR, "参数错误")
+	}
 	service := service.NewService()
 	data := &model.Outside{}
-	err := ctx.ShouldBind(data)
+	err = ctx.ShouldBind(data)
 	if err != nil {
+		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, "参数错误")
 	}
 	data.AppKey = appKey
