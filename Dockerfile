@@ -25,9 +25,7 @@ FROM scratch as production
 
 ENV GO_ENV=prod
 
-RUN set -x \
-    && apk --no-cache add ca-certificates
-
+COPY --from=go-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=go-builder /app/server /
 COPY --from=go-builder /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
 COPY conf.ini /
