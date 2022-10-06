@@ -69,7 +69,7 @@ func (f *File) Delete(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	update := bson.M{"$set": bson.M{"deleted": gowk.Now()}}
+	update := bson.M{"$set": bson.M{"deleted": gowk.Now().String()}}
 	_, err = f.Collection().UpdateByID(ctx, _id, update)
 	if err != nil {
 		return err
