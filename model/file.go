@@ -17,7 +17,7 @@ import (
 type File struct {
 	Id      primitive.ObjectID `json:"-" bson:"_id,omitempty"`
 	Key     string             `json:"key,omitempty" bson:"-"`
-	Type    string             `json:"type" bson:"type"`
+	Mime    string             `json:"mime" bson:"mime"`
 	Name    string             `json:"name" bson:"name"`
 	Ext     string             `json:"ext" bson:"ext"`
 	Path    string             `json:"path" bson:"path"`
@@ -30,14 +30,14 @@ type File struct {
 	Deleted gowk.Time          `json:"deleted" bson:"deleted"`
 }
 
-func NewFile(types string, name string, size int64) *File {
+func NewFile(mime string, name string, size int64) *File {
 	key := primitive.NewObjectID().Hex()
 	ext := strings.ToLower(path.Ext(name))
 	times := time.Now()
 	path := fmt.Sprintf("uploads/%d/%d/%s%s", times.Year(), int(times.Month()), key, ext)
 	return &File{
 		Key:  key,
-		Type: types,
+		Mime: mime,
 		Ext:  ext,
 		Name: name,
 		Path: path,

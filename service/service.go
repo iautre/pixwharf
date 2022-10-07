@@ -23,8 +23,8 @@ func NewService() *Service {
 
 func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipart.FileHeader, outside *model.Outside) *model.File {
 	fs := s.GetFileSystem()
-	types := head.Header.Get("Content-Type")
-	fileModel := model.NewFile(types, head.Filename, head.Size)
+	mime := head.Header.Get("Content-Type")
+	fileModel := model.NewFile(mime, head.Filename, head.Size)
 	err := fs.Put(ctx, fileModel, file)
 	if err != nil {
 		log.Error(ctx, err)

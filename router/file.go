@@ -45,7 +45,7 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 	data.AppKey = appKey
 	res := service.Upload(ctx, file, head, data)
 	fileRes := &FileRes{
-		Url:  fmt.Sprintf("https://p1.example.net/%s/0", res.Key),
+		Url:  fmt.Sprintf("https://p1.example.net/%s/1", res.Key),
 		Name: res.Name,
 		Size: res.Size,
 		Key:  res.Key,
@@ -67,7 +67,7 @@ func (fileController *FileController) Preview(ctx *gin.Context) {
 	service := service.NewService()
 	file, body := service.Get(ctx, key)
 	defer body.Close()
-	ctx.DataFromReader(200, file.Size, file.Type, body, nil)
+	ctx.DataFromReader(200, file.Size, file.Mime, body, nil)
 }
 
 // 详细信息
