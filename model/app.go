@@ -31,16 +31,17 @@ func NewApp() *App {
 	return &App{}
 }
 
-func (a *App) CheckAppKey(ctx context.Context, appKey string) error {
+func (a *App) CheckAppKey(ctx context.Context, appKey string) (*App, error) {
 	if appKey == "" {
-		return errors.New("key错误")
+		return nil, errors.New("key错误")
 	}
-	err := a.Collection().FindOne(ctx, bson.M{"_id": appKey}).Decode(a)
+	_id, _ := primitive.ObjectIDFromHex(appKey)
+	err := a.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(a)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if a.Key.Hex() != appKey {
-		return errors.New("key错误")
+		return nil, errors.New("key错误")
 	}
-	return nil
+	return a, nil
 }

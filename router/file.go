@@ -13,10 +13,11 @@ import (
 var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
 
 type FileRes struct {
-	Key  string `json:"key"`
-	Url  string `json:"url"`
-	Name string `json:"name"`
-	Size int64  `json:"size"`
+	Key    string `json:"key"`
+	Url    string `json:"url"`
+	Name   string `json:"name"`
+	Size   int64  `json:"size"`
+	Sha256 string `json:"sha256"`
 }
 
 type FileController struct {
@@ -29,7 +30,7 @@ func NewFileController() *FileController {
 // 上传
 func (fc *FileController) Upload(ctx *gin.Context) {
 	appKey := ctx.Param("key")
-	service.NewApp().CheckAppKey(ctx, appKey)
+	app := service.NewApp().CheckAppKey(ctx, appKey)
 	file, head, err := ctx.Request.FormFile("file")
 	if err != nil {
 		log.Error(ctx, err)
@@ -43,12 +44,14 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 		gowk.Panic(gowk.ERR, "参数错误")
 	}
 	data.AppKey = appKey
+	data.App = app
 	res := service.Upload(ctx, file, head, data)
 	fileRes := &FileRes{
-		Url:  fmt.Sprintf("https://p1.example.net/%s/1", res.Key),
-		Name: res.Name,
-		Size: res.Size,
-		Key:  res.Key,
+		Url:    fmt.Sprintf("https://p1.example.net/%s/1", res.Key),
+		Name:   res.Name,
+		Size:   res.Size,
+		Key:    res.Key,
+		Sha256: res.Sha256,
 	}
 	gowk.Response().Success(ctx, fileRes)
 }

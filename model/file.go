@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path"
 	"strings"
-	"time"
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
@@ -21,28 +20,24 @@ type File struct {
 	Name    string             `json:"name" bson:"name"`
 	Ext     string             `json:"ext" bson:"ext"`
 	Path    string             `json:"path" bson:"path"`
-	Md5     string             `json:"md5" bson:"md5"`
 	Sha256  string             `json:"sha256" bson:"sha256"`
 	Size    int64              `json:"size" bson:"size"`
-	Width   uint               `json:"width" bson:"width"`
-	Height  uint               `json:"height" bson:"height"`
-	Time    gowk.Time          `json:"time" bson:"time"`
+	Created gowk.Time          `json:"created" bson:"created"`
 	Deleted gowk.Time          `json:"deleted" bson:"deleted"`
 }
 
-func NewFile(mime string, name string, size int64) *File {
+func NewFile(mime string, name string, size int64, created gowk.Time, appName string) *File {
 	key := primitive.NewObjectID().Hex()
 	ext := strings.ToLower(path.Ext(name))
-	times := time.Now()
-	path := fmt.Sprintf("uploads/%d/%d/%s%s", times.Year(), int(times.Month()), key, ext)
+	path := fmt.Sprintf("%s/%s/%s/%s%s", appName, created.Format("2006"), created.Format("01"), key, ext)
 	return &File{
-		Key:  key,
-		Mime: mime,
-		Ext:  ext,
-		Name: name,
-		Path: path,
-		Size: size,
-		Time: gowk.Now(),
+		Key:     key,
+		Mime:    mime,
+		Ext:     ext,
+		Name:    name,
+		Path:    path,
+		Size:    size,
+		Created: created,
 	}
 }
 
@@ -95,6 +90,7 @@ type Outside struct {
 	BizName string `json:"bizName" form:"bizName" bson:"bizName"`
 	BizKey  string `json:"bizKey" form:"bizKey" bson:"bizKey"`
 	Info    string `json:"info" form:"info" bson:"info"`
+	App     *App   `json:"-" form:"-" bson:"-"`
 }
 
 func (f *Outside) Database() string {
