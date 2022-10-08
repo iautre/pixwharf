@@ -71,11 +71,14 @@ var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.stat
 // 预览
 func (fileController *FileController) Preview(ctx *gin.Context) {
 	key := ctx.Param("name")
-	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/%s/1", RedirectUrls[rand.Intn(2)], key))
-	// service := service.NewService()
-	// file, body := service.Get(ctx, key)
-	// defer body.Close()
-	// ctx.DataFromReader(200, file.Size, file.Mime, body, nil)
+	if ctx.Request.Host != "upload.example.net" {
+		ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/%s/1", RedirectUrls[rand.Intn(2)], key))
+		return
+	}
+	service := service.NewService()
+	file, body := service.Get(ctx, key)
+	defer body.Close()
+	ctx.DataFromReader(200, file.Size, file.Mime, body, nil)
 }
 
 // 详细信息
