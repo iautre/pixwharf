@@ -70,11 +70,11 @@ var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.stat
 
 // 预览
 func (fileController *FileController) Preview(ctx *gin.Context) {
-	key := ctx.Param("name")
 	if ctx.Request.Host != "upload.example.net" {
-		ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/%s/1", RedirectUrls[rand.Intn(2)], key))
+		ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/%s", RedirectUrls[rand.Intn(2)], ctx.Request.RequestURI))
 		return
 	}
+	key := ctx.Param("name")
 	service := service.NewService()
 	file, body := service.Get(ctx, key)
 	defer body.Close()
