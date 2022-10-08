@@ -2,6 +2,8 @@ package router
 
 import (
 	"fmt"
+	"math/rand"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
@@ -64,13 +66,16 @@ func (fc *FileController) Delete(ctx *gin.Context) {
 	gowk.Response().Success(ctx, nil)
 }
 
+var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.static.example.com"}
+
 // 预览
 func (fileController *FileController) Preview(ctx *gin.Context) {
 	key := ctx.Param("name")
-	service := service.NewService()
-	file, body := service.Get(ctx, key)
-	defer body.Close()
-	ctx.DataFromReader(200, file.Size, file.Mime, body, nil)
+	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s/%s/1", RedirectUrls[rand.Intn(2)], key))
+	// service := service.NewService()
+	// file, body := service.Get(ctx, key)
+	// defer body.Close()
+	// ctx.DataFromReader(200, file.Size, file.Mime, body, nil)
 }
 
 // 详细信息
