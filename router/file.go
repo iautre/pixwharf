@@ -71,7 +71,7 @@ var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.stat
 // 预览
 func (fileController *FileController) Preview(ctx *gin.Context) {
 	if ctx.Request.Host != "upload.example.net" {
-		ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s", RedirectUrls[rand.Intn(2)], ctx.Request.RequestURI))
+		ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s!0", RedirectUrls[rand.Intn(2)], ctx.Request.RequestURI))
 		return
 	}
 	key := ctx.Param("name")
