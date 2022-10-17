@@ -5,3 +5,5 @@ go.work
 go.work.sum
 gowk
 front/**
+usr/**
+cmd

@@ -77,7 +77,7 @@ pipeline {
               )
               sshCommand(
                 remote: remoteConfig,
-                command: "docker logs -f ${DOCKER_IMAGE_NAME}",
+                command: "docker logs ${DOCKER_IMAGE_NAME}",
                 sudo: false,
               )
 
