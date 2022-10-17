@@ -29,5 +29,5 @@ COPY --from=go-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=go-builder /app/server /
 COPY --from=go-builder /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
 COPY conf.ini /
-EXPOSE 8080
+EXPOSE 80
 ENTRYPOINT ["/server"]

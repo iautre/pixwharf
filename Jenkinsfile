@@ -75,8 +75,13 @@ pipeline {
                 command: "docker run -d --name ${DOCKER_IMAGE_NAME} --network=docker_net_aliyun --network-alias=${DOCKER_IMAGE_NAME} --restart=always ${DOCKER_IMAGE_URL}",
                 sudo: false,
               )
+              sshCommand(
+                remote: remoteConfig,
+                command: "docker logs -f ${DOCKER_IMAGE_NAME}",
+                sudo: false,
+              )
 
-              echo "部署成功，请到 http://${REMOTE_HOST}:8080 预览效果"
+              echo "部署成功"
             }
           }
 
