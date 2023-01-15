@@ -75,18 +75,21 @@ func (s *Service) Get(ctx context.Context, key, tp string) (*model.File, io.Read
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	fs := s.GetFileSystem()
-	path := fmt.Sprintf("%v/%s", tp, file.Path)
-	isExist, err := fs.Exist(ctx, path)
-	if err != nil {
-		log.Error(ctx, err)
-		gowk.Panic(gowk.ERR_DBERR, err.Error())
-	}
-	if !isExist {
-		//裁剪图片
-		err = fs.Process(ctx, file.Path, tp)
+	path := file.Path
+	if tp != "0" {
+		path := fmt.Sprintf("%s/%s", tp, file.Path)
+		isExist, err := fs.Exist(ctx, path)
 		if err != nil {
 			log.Error(ctx, err)
-			gowk.Panic(gowk.ERR, err.Error())
+			gowk.Panic(gowk.ERR_DBERR, err.Error())
+		}
+		if !isExist {
+			//裁剪图片
+			err = fs.Process(ctx, file.Path, tp)
+			if err != nil {
+				log.Error(ctx, err)
+				gowk.Panic(gowk.ERR, err.Error())
+			}
 		}
 	}
 	body, err := fs.Get(ctx, path)
