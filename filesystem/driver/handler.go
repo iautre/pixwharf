@@ -20,7 +20,7 @@ type Handler interface {
 	Get(ctx context.Context, path string) (io.ReadCloser, error)
 
 	//处理图片
-	Process(ctx context.Context, source string, w uint) error
+	Process(ctx context.Context, source, tp string) error
 	//判断是否存在
 	Exist(ctx context.Context, path string) (bool, error)
 }

@@ -83,7 +83,7 @@ func (s *Service) Get(ctx context.Context, key, tp string) (*model.File, io.Read
 	}
 	if !isExist {
 		//裁剪图片
-		err = fs.Process(ctx, file.Path, 1024)
+		err = fs.Process(ctx, file.Path, tp)
 		if err != nil {
 			log.Error(ctx, err)
 			gowk.Panic(gowk.ERR, err.Error())
