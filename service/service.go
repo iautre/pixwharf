@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"mime/multipart"
 
@@ -41,6 +42,8 @@ func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipa
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
+	//裁剪图片
+	err = fs.Process(ctx, fileModel.Path, 1024)
 	if err != nil {
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
@@ -65,15 +68,30 @@ func (s *Service) Delete(ctx context.Context, fileName string) {
 	}
 }
 
-func (s *Service) Get(ctx context.Context, key string) (*model.File, io.ReadCloser) {
+func (s *Service) Get(ctx context.Context, key, tp string) (*model.File, io.ReadCloser) {
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)
 	if err != nil {
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	fs := s.GetFileSystem()
-	body, err := fs.Get(ctx, file.Path)
+	path := fmt.Sprintf("%v/%s", tp, file.Path)
+	isExist, err := fs.Exist(ctx, path)
 	if err != nil {
+		log.Error(ctx, err)
+		gowk.Panic(gowk.ERR_DBERR, err.Error())
+	}
+	if !isExist {
+		//裁剪图片
+		err = fs.Process(ctx, file.Path, 1024)
+		if err != nil {
+			log.Error(ctx, err)
+			gowk.Panic(gowk.ERR, err.Error())
+		}
+	}
+	body, err := fs.Get(ctx, path)
+	if err != nil {
+		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	return file, body

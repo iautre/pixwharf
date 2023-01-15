@@ -2,6 +2,8 @@ package oss
 
 import (
 	"context"
+	"encoding/base64"
+	"fmt"
 	"io"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
@@ -51,4 +53,16 @@ func (handler *Driver) Put(ctx context.Context, file *model.File, reader io.Read
 func (handler *Driver) Delete(ctx context.Context, files []string) error {
 
 	return nil
+}
+
+func (handler *Driver) Process(ctx context.Context, source string, w uint) error {
+	style := fmt.Sprintf("image/resize,m_lfit,w_%v,h_%v/quality,Q_80", w, w)
+	target := fmt.Sprintf("%v/%s", w, source)
+	process := fmt.Sprintf("%s|sys/saveas,o_%v,b_%v", style, base64.URLEncoding.EncodeToString([]byte(target)), base64.URLEncoding.EncodeToString([]byte(handler.bucket.BucketName)))
+	_, err := handler.bucket.ProcessObject(source, process)
+	return err
+}
+
+func (handler *Driver) Exist(ctx context.Context, path string) (bool, error) {
+	return handler.bucket.IsObjectExist(path)
 }
