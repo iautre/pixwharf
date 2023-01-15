@@ -2,6 +2,7 @@ package router
 
 import (
 	"fmt"
+	"io/ioutil"
 	"math/rand"
 	"net/http"
 
@@ -79,7 +80,8 @@ func (fileController *FileController) Preview(ctx *gin.Context) {
 	service := service.NewService()
 	file, body := service.Get(ctx, key, tp)
 	defer body.Close()
-	ctx.DataFromReader(200, file.Size, file.Mime, body, nil)
+	b, _ := ioutil.ReadAll(body)
+	ctx.Data(200, file.Mime, b)
 }
 
 // 详细信息
