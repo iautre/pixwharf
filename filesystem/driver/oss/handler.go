@@ -16,6 +16,10 @@ type Driver struct {
 	bucket *oss.Bucket
 }
 
+var processType = map[string]string{
+	"1": "image/resize,m_lfit,w_1024,h_1024/quality,Q_80",
+}
+
 func NewDriver(model *model.Driver) (*Driver, error) {
 	client, err := oss.New(model.Endpoint, model.Key, model.Secret)
 	if err != nil {
@@ -56,9 +60,14 @@ func (handler *Driver) Delete(ctx context.Context, files []string) error {
 }
 
 func (handler *Driver) Process(ctx context.Context, source, tp string) error {
-	w := model.ProcessType[tp]
-	style := fmt.Sprintf("image/resize,m_lfit,w_%v,h_%v/quality,Q_80", w, w)
-	target := fmt.Sprintf("%v/%s", w, source)
+	style, ok := processType[tp]
+	if !ok {
+		for k := range processType {
+			style = processType[k]
+			break
+		}
+	}
+	target := fmt.Sprintf("%v/%s", tp, source)
 	process := fmt.Sprintf("%s|sys/saveas,o_%v,b_%v", style, base64.URLEncoding.EncodeToString([]byte(target)), base64.URLEncoding.EncodeToString([]byte(handler.bucket.BucketName)))
 	_, err := handler.bucket.ProcessObject(source, process)
 	return err

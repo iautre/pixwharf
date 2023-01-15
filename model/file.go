@@ -13,11 +13,6 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-// 压缩类型
-var ProcessType = map[string]string{
-	"1": "1024",
-}
-
 type File struct {
 	Id      primitive.ObjectID `json:"-" bson:"_id,omitempty"`
 	Key     string             `json:"key,omitempty" bson:"-"`

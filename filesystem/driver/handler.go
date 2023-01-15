@@ -21,6 +21,7 @@ type Handler interface {
 
 	//处理图片
 	Process(ctx context.Context, source, tp string) error
+
 	//判断是否存在
 	Exist(ctx context.Context, path string) (bool, error)
 }
