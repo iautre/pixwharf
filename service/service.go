@@ -77,7 +77,7 @@ func (s *Service) Get(ctx context.Context, key, tp string) (*model.File, io.Read
 	fs := s.GetFileSystem()
 	path := file.Path
 	if tp != "0" {
-		path := fmt.Sprintf("%s/%s", tp, file.Path)
+		path = fmt.Sprintf("%s/%s", tp, file.Path)
 		isExist, err := fs.Exist(ctx, path)
 		if err != nil {
 			log.Error(ctx, err)
