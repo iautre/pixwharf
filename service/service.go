@@ -43,7 +43,7 @@ func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipa
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	//裁剪图片
-	err = fs.Process(ctx, fileModel.Path, 1024)
+	err = fs.Process(ctx, fileModel.Path, "1")
 	if err != nil {
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
