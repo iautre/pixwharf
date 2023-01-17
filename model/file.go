@@ -70,7 +70,7 @@ func (f *File) AddProcess(ctx context.Context, process *Process) error {
 	// 	return err
 	// }
 	_id := f.Id
-	update := bson.M{"$set": bson.M{fmt.Sprintf("items.%v", process.Name): process}}
+	update := bson.M{"$set": bson.M{fmt.Sprintf("process.%v", process.Name): process}}
 	_, err := f.Collection().UpdateByID(ctx, _id, update)
 	return err
 }
