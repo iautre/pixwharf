@@ -46,6 +46,7 @@ func NewFile(mime string, name string, size int64, created gowk.Time, appName st
 		Path:    path,
 		Size:    size,
 		Created: created,
+		Process: make(map[string]*Process),
 	}
 }
 
