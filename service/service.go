@@ -4,13 +4,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"io"
 	"mime/multipart"
 
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/conf"
 	"github.com/iautre/gowk/log"
+	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/filesystem"
 	"github.com/iautre/imgcloud/filesystem/driver"
 	"github.com/iautre/imgcloud/model"
@@ -24,6 +23,7 @@ func NewService() *Service {
 	return s
 }
 
+// 上传附件
 func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipart.FileHeader, outside *model.Outside) *model.File {
 	fs := s.GetFileSystem()
 	mime := head.Header.Get("Content-Type")
@@ -42,22 +42,26 @@ func (s *Service) Upload(ctx context.Context, file multipart.File, head *multipa
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
-	//裁剪图片
-	err = fs.Process(ctx, fileModel.Path, "1")
-	if err != nil {
-		log.Error(ctx, err)
-		gowk.Panic(gowk.ERR, err.Error())
-	}
 	//入库
 	err = fileModel.Add(ctx)
 	if err != nil {
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
+	//裁剪图片
+	for _, v := range constant.PROCESS_TYPE {
+		_, err := s.Process(ctx, fileModel, v)
+		if err != nil {
+			log.Error(ctx, err)
+			gowk.Panic(gowk.ERR, err.Error())
+		}
+	}
 	outside.FileKey = fileModel.Key
 	outside.Add(ctx)
 	return fileModel
 }
+
+// 删除
 func (s *Service) Delete(ctx context.Context, fileName string) {
 	fileModel := model.File{
 		Key: fileName,
@@ -68,37 +72,53 @@ func (s *Service) Delete(ctx context.Context, fileName string) {
 	}
 }
 
-func (s *Service) Get(ctx context.Context, key, tp string) (*model.File, io.ReadCloser) {
+// 获取
+func (s *Service) Get(ctx context.Context, key, tp string) (int64, string, io.ReadCloser) {
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)
 	if err != nil {
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	fs := s.GetFileSystem()
-	path := file.Path
-	if tp != "0" {
-		path = fmt.Sprintf("%s/%s", tp, file.Path)
-		isExist, err := fs.Exist(ctx, path)
-		if err != nil {
-			log.Error(ctx, err)
-			gowk.Panic(gowk.ERR_DBERR, err.Error())
-		}
-		if !isExist {
-			//裁剪图片
-			err = fs.Process(ctx, file.Path, tp)
-			if err != nil {
-				log.Error(ctx, err)
-				gowk.Panic(gowk.ERR, err.Error())
-			}
-		}
-	}
-	body, err := fs.Get(ctx, path)
+	process, err := s.Process(ctx, file, tp)
 	if err != nil {
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
-	return file, body
+	body, err := fs.Get(ctx, process.Path)
+	if err != nil {
+		log.Error(ctx, err)
+		gowk.Panic(gowk.ERR_DBERR, err.Error())
+	}
+	return process.Size, file.Mime, body
 }
+
+// 处理（裁剪）
+func (s *Service) Process(ctx context.Context, file *model.File, tp string) (*model.Process, error) {
+	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
+		return &model.Process{
+			Path: file.Path,
+			Size: file.Size,
+		}, nil
+	}
+	if v, ok := file.Process[tp]; ok {
+		return v, nil
+	}
+	fs := s.GetFileSystem()
+	rfile, err := fs.Process(ctx, file.Path, tp)
+	if err != nil {
+		return nil, err
+	}
+	//更新文件信息
+	err = file.AddProcess(ctx, rfile)
+	if err != nil {
+		return nil, err
+	}
+	return rfile, nil
+
+}
+
+// 获取文件信息
 func (s *Service) GetInfo(ctx context.Context, key string) *model.File {
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)
@@ -107,19 +127,10 @@ func (s *Service) GetInfo(ctx context.Context, key string) *model.File {
 	}
 	return file
 }
+
+// 初始化文件系统
 func (s *Service) GetFileSystem() driver.Handler {
-	// dirver := &model.Driver{
-	// 	Endpoint: conf.GetString("oss.endpoint"),
-	// 	Bucket:   conf.GetString("oss.bucket"),
-	// 	Key:      conf.GetString("oss.key"),
-	// 	Secret:   conf.GetString("oss.secret"),
-	// }
-	dirver := &model.Driver{}
-	err := conf.Section("oss").MapTo(dirver)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err.Error())
-	}
-	fs, err := filesystem.NewFileSystem(dirver)
+	fs, err := filesystem.NewFileSystem("oss")
 	if err != nil {
 		gowk.Panic(gowk.ERR, err.Error())
 	}

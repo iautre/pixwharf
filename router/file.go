@@ -2,13 +2,13 @@ package router
 
 import (
 	"fmt"
-	"io/ioutil"
 	"math/rand"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/log"
+	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/model"
 	"github.com/iautre/imgcloud/service"
 )
@@ -32,7 +32,7 @@ func NewFileController() *FileController {
 
 // 上传
 func (fc *FileController) Upload(ctx *gin.Context) {
-	appKey := ctx.Param("key")
+	appKey := ctx.Param(constant.APP_KEY)
 	app := service.NewApp().CheckAppKey(ctx, appKey)
 	file, head, err := ctx.Request.FormFile("file")
 	if err != nil {
@@ -61,32 +61,42 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 
 // 删除
 func (fc *FileController) Delete(ctx *gin.Context) {
-	service.NewApp().CheckAppKey(ctx, ctx.Param("key"))
+	service.NewApp().CheckAppKey(ctx, ctx.Param(constant.APP_KEY))
 	service := service.NewService()
-	service.Delete(ctx, ctx.Param("name"))
+	service.Delete(ctx, ctx.Param(constant.FILE_KEY))
 	gowk.Response().Success(ctx, nil)
 }
 
 var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.static.example.com"}
 
-// 预览
-func (fileController *FileController) Preview(ctx *gin.Context) {
+func (fileController *FileController) PreviewMiddleware(ctx *gin.Context) {
 	if ctx.Request.Host != "upload.example.net" {
 		ctx.Redirect(http.StatusTemporaryRedirect, fmt.Sprintf("%s%s", RedirectUrls[rand.Intn(2)], ctx.Request.RequestURI))
-		return
+		ctx.Abort()
 	}
-	key := ctx.Param("name")
-	tp := ctx.Param("tp")
+	tp := ctx.Param(constant.IMAGE_PROCESS_TYPE)
+	v, ok := constant.PROCESS_TYPE[tp]
+	if !ok {
+		ctx.Status(http.StatusNotFound)
+		ctx.Abort()
+	}
+	ctx.Set(constant.IMAGE_PROCESS_TYPE, v)
+	ctx.Next()
+}
+
+// 预览
+func (fileController *FileController) Preview(ctx *gin.Context) {
+	key := ctx.Param(constant.FILE_KEY)
+	tp := ctx.GetString(constant.IMAGE_PROCESS_TYPE)
 	service := service.NewService()
-	file, body := service.Get(ctx, key, tp)
+	size, mime, body := service.Get(ctx, key, tp)
 	defer body.Close()
-	b, _ := ioutil.ReadAll(body)
-	ctx.Data(200, file.Mime, b)
+	ctx.DataFromReader(200, size, mime, body, nil)
 }
 
 // 详细信息
 func (fileController *FileController) Info(ctx *gin.Context) {
-	key := ctx.Param("key")
+	key := ctx.Param(constant.FILE_KEY)
 	service := service.NewService()
 	file := service.GetInfo(ctx, key)
 	gowk.Response().Success(ctx, file)

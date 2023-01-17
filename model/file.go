@@ -14,16 +14,24 @@ import (
 )
 
 type File struct {
-	Id      primitive.ObjectID `json:"-" bson:"_id,omitempty"`
-	Key     string             `json:"key,omitempty" bson:"-"`
-	Mime    string             `json:"mime" bson:"mime"`
-	Name    string             `json:"name" bson:"name"`
-	Ext     string             `json:"ext" bson:"ext"`
-	Path    string             `json:"path" bson:"path"`
-	Sha256  string             `json:"sha256" bson:"sha256"`
-	Size    int64              `json:"size" bson:"size"`
-	Created gowk.Time          `json:"created" bson:"created"`
-	Deleted gowk.Time          `json:"deleted" bson:"deleted"`
+	Id      primitive.ObjectID  `json:"-" bson:"_id,omitempty"`
+	Key     string              `json:"key,omitempty" bson:"-"`
+	Mime    string              `json:"mime" bson:"mime"`
+	Name    string              `json:"name" bson:"name"`
+	Ext     string              `json:"ext" bson:"ext"`
+	Path    string              `json:"path" bson:"path"`
+	Sha256  string              `json:"sha256" bson:"sha256"`
+	Size    int64               `json:"size" bson:"size"`
+	Process map[string]*Process `json:"process" bson:"process"`
+	Created gowk.Time           `json:"created" bson:"created"`
+	Deleted gowk.Time           `json:"deleted" bson:"deleted"`
+}
+
+type Process struct {
+	Size  int64  `json:"size" bson:"size"`
+	Path  string `json:"path" bson:"path"`
+	Style string `json:"style" bson:"style"`
+	Name  string `json:"name" bson:"name"`
 }
 
 func NewFile(mime string, name string, size int64, created gowk.Time, appName string) *File {
@@ -54,10 +62,16 @@ func (f *File) Add(ctx context.Context) error {
 	}
 	f.Id = _id
 	_, err = f.Collection().InsertOne(ctx, f)
+	return err
+}
+func (f *File) AddProcess(ctx context.Context, process *Process) error {
+	_id, err := primitive.ObjectIDFromHex(f.Key)
 	if err != nil {
 		return err
 	}
-	return nil
+	update := bson.M{"$set": bson.M{fmt.Sprintf("items.%v", process.Name): process}}
+	_, err = f.Collection().UpdateByID(ctx, _id, update)
+	return err
 }
 func (f *File) Delete(ctx context.Context) error {
 	_id, err := primitive.ObjectIDFromHex(f.Key)
@@ -66,19 +80,13 @@ func (f *File) Delete(ctx context.Context) error {
 	}
 	update := bson.M{"$set": bson.M{"deleted": gowk.Now().Format(gowk.TimeFormart)}}
 	_, err = f.Collection().UpdateByID(ctx, _id, update)
-	if err != nil {
-		return err
-	}
-	return nil
+	return err
 }
 
 func (f *File) GetByKey(ctx context.Context, key string) (*File, error) {
 	_id, _ := primitive.ObjectIDFromHex(key)
 	err := f.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(f)
-	if err != nil {
-		return nil, err
-	}
-	return f, nil
+	return f, err
 }
 func (f *File) Collection() *mongo.Collection {
 	return gowk.DBs[*mongo.Client]().Database(f.Database()).Collection(f.Table())
@@ -111,10 +119,7 @@ func NewOutside(fileKey, appKey, bizName, bizKey string) *Outside {
 
 func (f *Outside) Add(ctx context.Context) error {
 	_, err := f.Collection().InsertOne(ctx, f)
-	if err != err {
-		return err
-	}
-	return nil
+	return err
 }
 func (f *Outside) Collection() *mongo.Collection {
 	return gowk.DBs[*mongo.Client]().Database(f.Database()).Collection(f.Table())

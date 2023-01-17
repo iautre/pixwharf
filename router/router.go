@@ -47,7 +47,7 @@ func Routers() *gin.Engine {
 	auth.Router(router.Group("/api"))
 	// 访问
 	// router.GET("/:name/info", fileController.Info)
-	router.GET("/:name/:tp", fileController.Preview)
+	router.GET("/:name/:tp", fileController.PreviewMiddleware, fileController.Preview)
 
 	// //需要认证的
 	// routerGroup := router.Group("/", auth.Middleware)

@@ -3,10 +3,12 @@ package oss
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
+	"github.com/iautre/gowk/conf"
 	"github.com/iautre/imgcloud/model"
 )
 
@@ -14,10 +16,6 @@ import (
 type Driver struct {
 	client *oss.Client
 	bucket *oss.Bucket
-}
-
-var processType = map[string]string{
-	"1": "image/resize,m_lfit,w_1024,h_1024/quality,Q_80",
 }
 
 func NewDriver(model *model.Driver) (*Driver, error) {
@@ -59,18 +57,24 @@ func (handler *Driver) Delete(ctx context.Context, files []string) error {
 	return nil
 }
 
-func (handler *Driver) Process(ctx context.Context, source, tp string) error {
-	style, ok := processType[tp]
-	if !ok {
-		for k := range processType {
-			style = processType[k]
-			break
-		}
+func (handler *Driver) Process(ctx context.Context, source, tp string) (*model.Process, error) {
+	styleKey := fmt.Sprintf("style.%s", tp)
+	if !conf.Section("oss").HasKey(styleKey) {
+		return nil, errors.New("未配置压缩style")
 	}
+	style := conf.Section("oss").Key(styleKey).Value()
 	target := fmt.Sprintf("%v/%s", tp, source)
 	process := fmt.Sprintf("%s|sys/saveas,o_%v,b_%v", style, base64.URLEncoding.EncodeToString([]byte(target)), base64.URLEncoding.EncodeToString([]byte(handler.bucket.BucketName)))
-	_, err := handler.bucket.ProcessObject(source, process)
-	return err
+	result, err := handler.bucket.ProcessObject(source, process)
+	if err != nil {
+		return nil, err
+	}
+	return &model.Process{
+		Name:  tp,
+		Style: style,
+		Size:  int64(result.FileSize),
+		Path:  target,
+	}, nil
 }
 
 func (handler *Driver) Exist(ctx context.Context, path string) (bool, error) {
