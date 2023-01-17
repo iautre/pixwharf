@@ -38,8 +38,8 @@ github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/
 github.com/google/gofuzz v1.0.0/go.mod h1:dBl0BpW6vV/+mYPU4Po3pmUjxk6FQPldtuIdl/M65Eg=
 github.com/google/uuid v1.3.0 h1:t6JiXgmwXMjEs8VusXIJk2BXHsn+wx8BZdTaoZ5fu7I=
 github.com/google/uuid v1.3.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
-github.com/iautre/gowk v0.0.0-20230112133152-9233e4da6edd h1:Ph/6HkKolu117W8qbaG0g65bAus2mAD7PCuW/pOLQyM=
-github.com/iautre/gowk v0.0.0-20230112133152-9233e4da6edd/go.mod h1:7Pn0nXo3Y5UUaMZlisfvLH+F2rVPy4rq6zWRiNb44YI=
+github.com/iautre/gowk v0.0.0-20230117160336-8d2598f940b5 h1:68jxmhXD5WK6+yS6J405CYkjnvXJdgVN8IHF8MIrqzo=
+github.com/iautre/gowk v0.0.0-20230117160336-8d2598f940b5/go.mod h1:7Pn0nXo3Y5UUaMZlisfvLH+F2rVPy4rq6zWRiNb44YI=
 github.com/iautre/snowflake v0.0.1 h1:LAIH7lPdNRo3S0jhWd9jwRfjD0V4Amm4PAV941rPJqg=
 github.com/iautre/snowflake v0.0.1/go.mod h1:dLaWuJwU2csD3GYCLsf77NTmDu2JlyyHQ9g3ykQv3Rg=
 github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=

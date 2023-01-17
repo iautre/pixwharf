@@ -7,7 +7,7 @@ require (
 	github.com/dgrijalva/jwt-go v3.2.0+incompatible
 	github.com/gin-contrib/cors v1.4.0
 	github.com/gin-gonic/gin v1.8.2
-	github.com/iautre/gowk v0.0.0-20230112133152-9233e4da6edd
+	github.com/iautre/gowk v0.0.0-20230117160336-8d2598f940b5
 	go.mongodb.org/mongo-driver v1.11.1
 )
 
