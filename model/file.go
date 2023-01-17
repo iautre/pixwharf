@@ -65,12 +65,13 @@ func (f *File) Add(ctx context.Context) error {
 	return err
 }
 func (f *File) AddProcess(ctx context.Context, process *Process) error {
-	_id, err := primitive.ObjectIDFromHex(f.Key)
-	if err != nil {
-		return err
-	}
+	// _id, err := primitive.ObjectIDFromHex(f.Key)
+	// if err != nil {
+	// 	return err
+	// }
+	_id := f.Id
 	update := bson.M{"$set": bson.M{fmt.Sprintf("items.%v", process.Name): process}}
-	_, err = f.Collection().UpdateByID(ctx, _id, update)
+	_, err := f.Collection().UpdateByID(ctx, _id, update)
 	return err
 }
 func (f *File) Delete(ctx context.Context) error {
