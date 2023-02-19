@@ -3,7 +3,7 @@ package model
 import (
 	"context"
 	"fmt"
-	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/iautre/gowk"
@@ -14,17 +14,22 @@ import (
 )
 
 type File struct {
-	Id      primitive.ObjectID  `json:"-" bson:"_id,omitempty"`
-	Key     string              `json:"key,omitempty" bson:"-"`
-	Mime    string              `json:"mime" bson:"mime"`
-	Name    string              `json:"name" bson:"name"`
-	Ext     string              `json:"ext" bson:"ext"`
-	Path    string              `json:"path" bson:"path"`
-	Sha256  string              `json:"sha256" bson:"sha256"`
-	Size    int64               `json:"size" bson:"size"`
-	Process map[string]*Process `json:"process" bson:"process"`
-	Created gowk.Time           `json:"created" bson:"created"`
-	Deleted gowk.Time           `json:"deleted" bson:"deleted"`
+	Id       primitive.ObjectID  `json:"-" bson:"_id,omitempty"`
+	key      string              `json:"key,omitempty" bson:"-"`
+	Mime     string              `json:"mime" bson:"mime"`
+	Name     string              `json:"name" bson:"name"`
+	Ext      string              `json:"ext" bson:"ext"`
+	Path     string              `json:"path" bson:"path"`
+	Sha256   string              `json:"sha256" bson:"sha256"`
+	Size     int64               `json:"size" bson:"size"`
+	Process  map[string]*Process `json:"process" bson:"process"`
+	AppId    string              `json:"appId" bson:"appId"`
+	DriverId string              `json:"driverId" bson:"driverId"`
+	BizName  string              `json:"bizName" form:"bizName" bson:"bizName"`
+	BizKey   string              `json:"bizKey" form:"bizKey" bson:"bizKey"`
+	Created  gowk.Time           `json:"created" bson:"created"`
+	Deleted  gowk.Time           `json:"deleted" bson:"deleted"`
+	Remark   string              `json:"remark" bson:"remark"`
 }
 
 type Process struct {
@@ -34,19 +39,24 @@ type Process struct {
 	Name  string `json:"name" bson:"name"`
 }
 
-func NewFile(mime string, name string, size int64, created gowk.Time, appName string) *File {
-	key := primitive.NewObjectID().Hex()
-	ext := strings.ToLower(path.Ext(name))
-	path := fmt.Sprintf("%s/%s/%s/%s%s", appName, created.Format("2006"), created.Format("01"), key, ext)
+func NewFile(userId, appId, driverId, dir, fileName, mime string, size int64, bizName, bizKey string) *File {
+	created := gowk.Now()
+	_id := primitive.NewObjectID()
+	key := _id.Hex()
+	name := string(fileName)
+	ext := strings.ToLower(filepath.Ext(name))
+	path := filepath.Join(dir, created.Format("2006"), created.Format("01"))
 	return &File{
-		Key:     key,
-		Mime:    mime,
-		Ext:     ext,
-		Name:    name,
-		Path:    path,
-		Size:    size,
-		Created: created,
-		Process: make(map[string]*Process),
+		Id:       _id,
+		Mime:     mime,
+		Ext:      ext,
+		Name:     fileName,
+		Path:     fmt.Sprintf("%s/%s%s", path, key, ext),
+		Size:     size,
+		AppId:    appId,
+		DriverId: driverId,
+		Created:  created,
+		Process:  make(map[string]*Process),
 	}
 }
 
@@ -56,13 +66,11 @@ func (f *File) Database() string {
 func (f *File) Table() string {
 	return "file"
 }
+func (f *File) GetKey() string {
+	return f.Id.Hex()
+}
 func (f *File) Add(ctx context.Context) error {
-	_id, err := primitive.ObjectIDFromHex(f.Key)
-	if err != nil {
-		_id = primitive.NewObjectID()
-	}
-	f.Id = _id
-	_, err = f.Collection().InsertOne(ctx, f)
+	_, err := f.Collection().InsertOne(ctx, f)
 	return err
 }
 func (f *File) AddProcess(ctx context.Context, process *Process) error {
@@ -75,8 +83,8 @@ func (f *File) AddProcess(ctx context.Context, process *Process) error {
 	_, err := f.Collection().UpdateByID(ctx, _id, update)
 	return err
 }
-func (f *File) Delete(ctx context.Context) error {
-	_id, err := primitive.ObjectIDFromHex(f.Key)
+func (f *File) Delete(ctx context.Context, key string) error {
+	_id, err := primitive.ObjectIDFromHex(key)
 	if err != nil {
 		return err
 	}
@@ -91,38 +99,5 @@ func (f *File) GetByKey(ctx context.Context, key string) (*File, error) {
 	return f, err
 }
 func (f *File) Collection() *mongo.Collection {
-	return gowk.DBs[*mongo.Client]().Database(f.Database()).Collection(f.Table())
-}
-
-type Outside struct {
-	FileKey string `json:"-" form:"-" bson:"fileKey"`
-	AppKey  string `json:"-" form:"-" bson:"appKey"`
-	BizName string `json:"bizName" form:"bizName" bson:"bizName"`
-	BizKey  string `json:"bizKey" form:"bizKey" bson:"bizKey"`
-	Info    string `json:"info" form:"info" bson:"info"`
-	App     *App   `json:"-" form:"-" bson:"-"`
-}
-
-func (f *Outside) Database() string {
-	return conf.Mongo.Name
-}
-func (f *Outside) Table() string {
-	return "outside"
-}
-
-func NewOutside(fileKey, appKey, bizName, bizKey string) *Outside {
-	return &Outside{
-		FileKey: fileKey,
-		AppKey:  appKey,
-		BizName: bizName,
-		BizKey:  bizKey,
-	}
-}
-
-func (f *Outside) Add(ctx context.Context) error {
-	_, err := f.Collection().InsertOne(ctx, f)
-	return err
-}
-func (f *Outside) Collection() *mongo.Collection {
 	return gowk.DBs[*mongo.Client]().Database(f.Database()).Collection(f.Table())
 }

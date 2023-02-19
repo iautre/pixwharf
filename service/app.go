@@ -5,18 +5,57 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/log"
+	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/model"
+	"github.com/iautre/imgcloud/types"
 )
 
-type App struct {
+type AppService struct {
 }
 
-func NewApp() *App {
-	return &App{}
+func NewAppService() *AppService {
+	return &AppService{}
 }
 
-func (a *App) CheckAppKey(ctx context.Context, appKey string) *model.App {
-	app, err := model.NewApp().CheckAppKey(ctx, appKey)
+// 创建应用
+func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) *model.App {
+	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
+	app := model.NewApp(user.Id.Hex(), params.Name, params.Dir, params.Description)
+	err := app.Add(ctx)
+	if err != nil {
+		log.Error(ctx, err)
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	return app
+}
+
+// 更改状态
+func (a *AppService) UpdateStatus(ctx context.Context, appId string, status types.Status) {
+
+}
+
+func (as *AppService) GetByKey(ctx context.Context, key string) *model.App {
+	m := &model.App{}
+	app, err := m.GetByKey(ctx, key)
+	if err != nil {
+		log.Error(ctx, err)
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	return app
+}
+
+func (as *AppService) GetByUserId(ctx context.Context, userId string) []*model.App {
+	m := &model.App{}
+	apps, err := m.GetByUserId(ctx, userId)
+	if err != nil {
+		log.Error(ctx, err)
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	return apps
+}
+func (as *AppService) GetUserDefault(ctx context.Context, userId string) *model.App {
+	m := &model.App{}
+	app, err := m.GetUserDefault(ctx, userId)
 	if err != nil {
 		log.Error(ctx, err)
 		gowk.Panic(gowk.ERR, err.Error())
