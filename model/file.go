@@ -15,7 +15,7 @@ import (
 
 type File struct {
 	Id       primitive.ObjectID  `json:"-" bson:"_id,omitempty"`
-	key      string              `json:"key,omitempty" bson:"-"`
+	Key      string              `json:"key,omitempty" bson:"-"`
 	Mime     string              `json:"mime" bson:"mime"`
 	Name     string              `json:"name" bson:"name"`
 	Ext      string              `json:"ext" bson:"ext"`
@@ -23,6 +23,7 @@ type File struct {
 	Sha256   string              `json:"sha256" bson:"sha256"`
 	Size     int64               `json:"size" bson:"size"`
 	Process  map[string]*Process `json:"process" bson:"process"`
+	UserId   string              `json:"userId" bson:"userId"`
 	AppId    string              `json:"appId" bson:"appId"`
 	DriverId string              `json:"driverId" bson:"driverId"`
 	BizName  string              `json:"bizName" form:"bizName" bson:"bizName"`
@@ -53,6 +54,7 @@ func NewFile(userId, appId, driverId, dir, fileName, mime string, size int64, bi
 		Name:     fileName,
 		Path:     fmt.Sprintf("%s/%s%s", path, key, ext),
 		Size:     size,
+		UserId:   userId,
 		AppId:    appId,
 		DriverId: driverId,
 		Created:  created,
