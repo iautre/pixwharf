@@ -26,11 +26,14 @@ type File struct {
 	UserId   string              `json:"userId" bson:"userId"`
 	AppId    string              `json:"appId" bson:"appId"`
 	DriverId string              `json:"driverId" bson:"driverId"`
-	BizName  string              `json:"bizName" form:"bizName" bson:"bizName"`
-	BizKey   string              `json:"bizKey" form:"bizKey" bson:"bizKey"`
+	Used     []*Biz              `json:"used" bson:"used"`
 	Created  gowk.Time           `json:"created" bson:"created"`
 	Deleted  gowk.Time           `json:"deleted" bson:"deleted"`
 	Remark   string              `json:"remark" bson:"remark"`
+}
+type Biz struct {
+	Name string `json:"bizName" bson:"name"`
+	Key  string `json:"bizKey" bson:"key"`
 }
 
 type Process struct {
@@ -59,6 +62,7 @@ func NewFile(userId, appId, driverId, dir, fileName, mime string, size int64, bi
 		DriverId: driverId,
 		Created:  created,
 		Process:  make(map[string]*Process),
+		Used:     []*Biz{{Name: bizName, Key: bizKey}},
 	}
 }
 
