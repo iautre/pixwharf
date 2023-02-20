@@ -1,0 +1,73 @@
+package model
+
+import (
+	"context"
+	"errors"
+
+	"github.com/iautre/gowk"
+	"github.com/iautre/gowk/conf"
+	"github.com/iautre/imgcloud/constant"
+	"github.com/iautre/imgcloud/types"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
+)
+
+type Driver struct {
+	Id       primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	UserId   string             `json:"-" bson:"userId"`
+	Provider string             `json:"provider" bson:"provider"`
+	Bucket   string             `json:"bucket" bson:"bucket" ini:"bucket"`
+	Endpoint string             `json:"endpoint" bson:"endpoint" ini:"endpoint"`
+	Key      string             `json:"key" bson:"key" ini:"key"`
+	Secret   string             `json:"secret" bson:"secret" ini:"secret"`
+	Dir      string             `json:"dir" bson:"dir"`
+	Status   types.Status       `json:"status" bson:"status"`
+	Created  gowk.Time          `json:"created" bson:"created"`
+	Updated  gowk.Time          `json:"updated" bson:"updated"`
+}
+
+func (d *Driver) Database() string {
+	return conf.Mongo.Name
+}
+func (d *Driver) Table() string {
+	return "driver"
+}
+func (d *Driver) Collection() *mongo.Collection {
+	return gowk.DBs[*mongo.Client]().Database(d.Database()).Collection(d.Table())
+}
+
+func NewDriver(userId, provider, bucket, endpoint, key, secret string) *Driver {
+	return &Driver{
+		Id:       primitive.NewObjectID(),
+		UserId:   userId,
+		Provider: provider,
+		Bucket:   bucket,
+		Endpoint: endpoint,
+		Key:      key,
+		Secret:   secret,
+		Status:   constant.ENABLE,
+		Created:  gowk.Now(),
+		Updated:  gowk.Now(),
+	}
+}
+
+func (d *Driver) Add(ctx context.Context) error {
+	//先检查有没有
+	cursor, err := d.Collection().Find(ctx, bson.M{"userId": d.UserId, "bucket": d.Bucket})
+	if err != nil {
+		return err
+	}
+	if cursor.Next(ctx) {
+		return errors.New("已存在")
+	}
+	//插入
+	_, err = d.Collection().InsertOne(ctx, d)
+	return err
+}
+
+func (d *Driver) GetById(ctx context.Context, id string) (*Driver, error) {
+	_id, _ := primitive.ObjectIDFromHex(id)
+	err := d.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(d)
+	return d, err
+}
