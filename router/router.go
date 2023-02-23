@@ -6,7 +6,6 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/conf"
 	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/middleware"
 	"github.com/iautre/imgcloud/router/controller"
@@ -35,8 +34,8 @@ func Routers() *gin.Engine {
 	})
 	router.Use(mwCORS)
 
-	log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
-	log.SetLevel(log.TraceLevel)
+	// log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
+	// log.SetLevel(log.TraceLevel)
 	router.Use(gowk.Middleware().Recover(), log.RequestMiddleware())
 
 	//自定义接口
