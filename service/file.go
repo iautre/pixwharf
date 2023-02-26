@@ -37,27 +37,23 @@ func (s *FileService) Upload(ctx context.Context, file multipart.File, head *mul
 	// fileModel.Sha256 = hex.EncodeToString(ha.Sum(nil))
 	// //复位指针
 	// file.Seek(0, 0)
-	if notUpload != "1" {
-		err := fs.Put(ctx, fileModel, file)
-		if err != nil {
-			slog.ErrorCtx(ctx, err.Error(), err)
-			gowk.Panic(gowk.ERR, err.Error())
-		}
-	}
-	//入库
-	err := fileModel.Add(ctx)
+	err := fs.Put(ctx, fileModel, file)
 	if err != nil {
 		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
-	if notUpload != "1" {
-		//裁剪图片
-		for _, v := range constant.PROCESS_TYPE {
-			_, err := s.Process(ctx, driver, fileModel, v)
-			if err != nil {
-				slog.ErrorCtx(ctx, err.Error(), err)
-				gowk.Panic(gowk.ERR, err.Error())
-			}
+	//入库
+	err = fileModel.Add(ctx)
+	if err != nil {
+		slog.ErrorCtx(ctx, err.Error(), err)
+		gowk.Panic(gowk.ERR, err.Error())
+	}
+	//裁剪图片
+	for _, v := range constant.PROCESS_TYPE {
+		_, err := s.Process(ctx, driver, fileModel, v)
+		if err != nil {
+			slog.ErrorCtx(ctx, err.Error(), err)
+			gowk.Panic(gowk.ERR, err.Error())
 		}
 	}
 	return fileModel
