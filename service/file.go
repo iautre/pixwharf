@@ -2,8 +2,6 @@ package service
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"io"
 	"mime/multipart"
 
@@ -30,15 +28,15 @@ func (s *FileService) Upload(ctx context.Context, file multipart.File, head *mul
 	fs := s.GetFileSystem(driver)
 	mime := head.Header.Get("Content-Type")
 	fileModel := model.NewFile(app.UserId, app.Id.Hex(), driver.Id.Hex(), driver.Dir, head.Filename, mime, head.Size, bizName, bizKey)
-	//hash
-	ha := sha256.New()
-	if _, err := io.Copy(ha, file); err != nil {
-		log.Error(ctx, err)
-		gowk.Panic(gowk.ERR, err.Error())
-	}
-	fileModel.Sha256 = hex.EncodeToString(ha.Sum(nil))
-	//复位指针
-	file.Seek(0, 0)
+	// //hash
+	// ha := sha256.New()
+	// if _, err := io.Copy(ha, file); err != nil {
+	// 	log.Error(ctx, err)
+	// 	gowk.Panic(gowk.ERR, err.Error())
+	// }
+	// fileModel.Sha256 = hex.EncodeToString(ha.Sum(nil))
+	// //复位指针
+	// file.Seek(0, 0)
 	err := fs.Put(ctx, fileModel, file)
 	if err != nil {
 		log.Error(ctx, err)
