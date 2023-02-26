@@ -9,6 +9,7 @@ import (
 	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/middleware"
 	"github.com/iautre/imgcloud/router/controller"
+	"golang.org/x/exp/slog"
 )
 
 func Routers() *gin.Engine {
@@ -33,7 +34,7 @@ func Routers() *gin.Engine {
 		MaxAge: 24 * time.Hour,
 	})
 	router.Use(mwCORS)
-
+	slog.SetDefault(log.Logger())
 	// log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
 	// log.SetLevel(log.TraceLevel)
 	router.Use(gowk.Middleware().Recover(), log.RequestMiddleware())

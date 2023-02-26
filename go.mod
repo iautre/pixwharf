@@ -8,6 +8,7 @@ require (
 	github.com/gin-gonic/gin v1.9.0
 	github.com/iautre/gowk v0.0.0-20230226101419-7082aace467c
 	go.mongodb.org/mongo-driver v1.11.2
+	golang.org/x/exp v0.0.0-20230224173230-c95f2b4c22f2
 )
 
 require (
@@ -43,7 +44,6 @@ require (
 	github.com/youmark/pkcs8 v0.0.0-20201027041543-1326539a0a0a // indirect
 	golang.org/x/arch v0.2.0 // indirect
 	golang.org/x/crypto v0.6.0 // indirect
-	golang.org/x/exp v0.0.0-20230224173230-c95f2b4c22f2 // indirect
 	golang.org/x/net v0.7.0 // indirect
 	golang.org/x/sync v0.1.0 // indirect
 	golang.org/x/sys v0.5.0 // indirect
@@ -56,4 +56,4 @@ require (
 	gorm.io/gorm v1.24.5 // indirect
 )
 
-// replace github.com/iautre/gowk => ../gowk
+replace github.com/iautre/gowk => ../gowk

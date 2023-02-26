@@ -6,11 +6,11 @@ import (
 	"mime/multipart"
 
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/filesystem"
 	"github.com/iautre/imgcloud/filesystem/driver"
 	"github.com/iautre/imgcloud/model"
+	"golang.org/x/exp/slog"
 )
 
 type FileService struct {
@@ -39,20 +39,20 @@ func (s *FileService) Upload(ctx context.Context, file multipart.File, head *mul
 	// file.Seek(0, 0)
 	err := fs.Put(ctx, fileModel, file)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	//入库
 	err = fileModel.Add(ctx)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	//裁剪图片
 	for _, v := range constant.PROCESS_TYPE {
 		_, err := s.Process(ctx, driver, fileModel, v)
 		if err != nil {
-			log.Error(ctx, err)
+			slog.ErrorCtx(ctx, err.Error(), err)
 			gowk.Panic(gowk.ERR, err.Error())
 		}
 	}
@@ -73,24 +73,24 @@ func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, i
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	driverModel := &model.Driver{}
 	driver, err := driverModel.GetById(ctx, file.DriverId)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	fs := s.GetFileSystem(driver)
 	process, err := s.Process(ctx, driver, file, tp)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	body, err := fs.Get(ctx, process.Path)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR_DBERR, err.Error())
 	}
 	return process.Size, file.Mime, body

@@ -6,10 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/model"
+	"golang.org/x/exp/slog"
 )
 
 const CONTEXT_USER_KEY = "CONTEXT_USER_KEY"
@@ -25,7 +25,7 @@ func (u *UserService) GetByToken(ctx context.Context, token string) *model.User 
 	m := &model.User{}
 	user, err := m.GetByToken(ctx, token)
 	if err != nil {
-		log.Error(ctx, errors.New("认证失败"))
+		slog.ErrorCtx(ctx, errors.New("认证失败").Error(), err)
 		gowk.Panic(gowk.ERR, "认证失败")
 	}
 	return user
@@ -35,20 +35,20 @@ func (u *UserService) GetByToken(ctx context.Context, token string) *model.User 
 func (u *UserService) Login(ctx context.Context, params *dto.LoginParams) (*model.TokenInfo, *model.User) {
 	//校验code和account
 	if params.Accout != "13800138000" || params.Code != "0000000" {
-		log.Error(ctx, errors.New("账号或密码错误"))
+		slog.ErrorCtx(ctx, errors.New("账号或密码错误").Error(), nil)
 		gowk.Panic(gowk.ERR, "账号或密码错误")
 	}
 	user := &model.User{}
 	user, err := user.GetByPhone(ctx, params.Accout)
 	if err != nil {
-		log.Error(ctx, errors.New("登陆失败2"))
+		slog.ErrorCtx(ctx, errors.New("登陆失败2").Error(), nil)
 		gowk.Panic(gowk.ERR, "登陆失败2")
 	}
 	//生成token
 	user.Token = gowk.UUID()
 	err = user.UpdateById(ctx, user.Token)
 	if err != nil {
-		log.Error(ctx, errors.New("登陆失败"))
+		slog.ErrorCtx(ctx, errors.New("登陆失败").Error(), err)
 		gowk.Panic(gowk.ERR, "登陆失败")
 	}
 	return u.CreateToken(ctx, user), user
@@ -61,7 +61,7 @@ func (u *UserService) Register(ctx *gin.Context, params *dto.RegisterParams) (*m
 	user := model.NewUser(params.Phone, "", params.Name)
 	err := user.Add(ctx)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	//创建默认应用

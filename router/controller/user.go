@@ -3,9 +3,9 @@ package controller
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/service"
+	"golang.org/x/exp/slog"
 )
 
 type UserController struct{}
@@ -18,7 +18,7 @@ func (uc *UserController) Register(ctx *gin.Context) {
 	params := &dto.RegisterParams{}
 	err := ctx.ShouldBind(params)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	token, user := service.NewUserService().Register(ctx, params)
@@ -34,7 +34,7 @@ func (uc *UserController) Login(ctx *gin.Context) {
 	params := &dto.LoginParams{}
 	err := ctx.ShouldBind(params)
 	if err != nil {
-		log.Error(ctx, err)
+		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, err.Error())
 	}
 	tokens, user := service.NewUserService().Login(ctx, params)
