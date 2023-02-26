@@ -39,11 +39,12 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 	service := service.NewService()
 	bizName := ctx.PostForm("bizName")
 	bizKey := ctx.PostForm("bizKey")
+	notUpload := ctx.PostForm("notUpload")
 	if err != nil {
 		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, "参数错误")
 	}
-	res := service.Upload(ctx, file, head, bizName, bizKey)
+	res := service.Upload(ctx, file, head, bizName, bizKey, notUpload)
 	fileRes := &FileRes{
 		Url:    fmt.Sprintf("https://p1.example.net/%s/1", res.GetKey()),
 		Name:   string(res.Name),
