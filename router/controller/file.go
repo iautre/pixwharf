@@ -2,6 +2,9 @@ package controller
 
 import (
 	"fmt"
+	"path/filepath"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
@@ -41,6 +44,9 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 	bizName := ctx.PostForm("bizName")
 	bizKey := ctx.PostForm("bizKey")
 	notUpload := ctx.PostForm("notUpload")
+	if notUpload == "1" {
+		ctx.SaveUploadedFile(head, filepath.Join("temp", strconv.FormatInt(time.Now().Unix(), 10), head.Filename))
+	}
 	if err != nil {
 		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, "参数错误")
