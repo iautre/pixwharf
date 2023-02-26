@@ -38,7 +38,12 @@ func (s *FileService) Upload(ctx context.Context, file multipart.File, head *mul
 	// //复位指针
 	// file.Seek(0, 0)
 	if notUpload != "1" {
-		err := fs.Put(ctx, fileModel, file)
+		data, err := head.Open()
+		if err != nil {
+			slog.ErrorCtx(ctx, err.Error(), err)
+			gowk.Panic(gowk.ERR, err.Error())
+		}
+		err = fs.Put(ctx, fileModel, data)
 		if err != nil {
 			slog.ErrorCtx(ctx, err.Error(), err)
 			gowk.Panic(gowk.ERR, err.Error())

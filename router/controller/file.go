@@ -31,7 +31,7 @@ func (fc *FileController) List(ctx *gin.Context) {}
 
 // 上传
 func (fc *FileController) Upload(ctx *gin.Context) {
-	file, head, err := ctx.Request.FormFile("file")
+	head, err := ctx.FormFile("file")
 	if err != nil {
 		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, "参数错误")
@@ -44,7 +44,7 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 		slog.ErrorCtx(ctx, err.Error(), err)
 		gowk.Panic(gowk.ERR, "参数错误")
 	}
-	res := service.Upload(ctx, file, head, bizName, bizKey, notUpload)
+	res := service.Upload(ctx, nil, head, bizName, bizKey, notUpload)
 	fileRes := &FileRes{
 		Url:    fmt.Sprintf("https://p1.example.net/%s/1", res.GetKey()),
 		Name:   string(res.Name),
