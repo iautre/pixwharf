@@ -56,4 +56,4 @@ require (
 	gorm.io/gorm v1.24.5 // indirect
 )
 
-replace github.com/iautre/gowk => ../gowk
+// replace github.com/iautre/gowk => ../gowk
