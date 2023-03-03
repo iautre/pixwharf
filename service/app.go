@@ -7,7 +7,6 @@ import (
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/model"
 	"github.com/iautre/imgcloud/types"
-	"golang.org/x/exp/slog"
 )
 
 type AppService struct {
@@ -23,8 +22,7 @@ func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) *m
 	app := model.NewApp(user.Id.Hex(), params.Name, params.Dir, params.Description)
 	err := app.Add(ctx)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	return app
 }
@@ -38,8 +36,7 @@ func (as *AppService) GetByKey(ctx context.Context, key string) *model.App {
 	m := &model.App{}
 	app, err := m.GetByKey(ctx, key)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	return app
 }
@@ -48,8 +45,7 @@ func (as *AppService) GetByUserId(ctx context.Context, userId string) []*model.A
 	m := &model.App{}
 	apps, err := m.GetByUserId(ctx, userId)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	return apps
 }
@@ -57,8 +53,7 @@ func (as *AppService) GetUserDefault(ctx context.Context, userId string) *model.
 	m := &model.App{}
 	app, err := m.GetUserDefault(ctx, userId)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	return app
 }

@@ -6,7 +6,6 @@ import (
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/model"
-	"golang.org/x/exp/slog"
 )
 
 type DriverService struct{}
@@ -20,8 +19,7 @@ func (s *DriverService) CreateApp(ctx context.Context, params *dto.AddDriverPara
 	driver := model.NewDriver(user.Id.Hex(), params.Provider, params.Bucket, params.Endpoint, params.Key, params.Secret)
 	err := driver.Add(ctx)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	return driver
 }
@@ -30,8 +28,7 @@ func (ds *DriverService) GetById(ctx context.Context, id string) *model.Driver {
 	m := &model.Driver{}
 	driver, err := m.GetById(ctx, id)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, "应用不存在")
+		gowk.Panic(gowk.NewError("应用不存在"), err)
 	}
 	return driver
 }

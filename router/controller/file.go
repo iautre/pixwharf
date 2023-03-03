@@ -1,13 +1,13 @@
 package controller
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/service"
-	"golang.org/x/exp/slog"
 )
 
 var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
@@ -33,8 +33,7 @@ func (fc *FileController) List(ctx *gin.Context) {}
 func (fc *FileController) Upload(ctx *gin.Context) {
 	file, head, err := ctx.Request.FormFile("file")
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, "参数错误")
+		gowk.Panic(gowk.ERR, errors.New("参数错误"))
 	}
 	defer file.Close()
 	service := service.NewService()

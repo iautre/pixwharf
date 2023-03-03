@@ -6,13 +6,13 @@ import (
 	"encoding/hex"
 	"io"
 	"mime/multipart"
+	"sync"
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/filesystem"
 	"github.com/iautre/imgcloud/filesystem/driver"
 	"github.com/iautre/imgcloud/model"
-	"golang.org/x/exp/slog"
 )
 
 type FileService struct {
@@ -27,47 +27,52 @@ func NewService() *FileService {
 func (s *FileService) Upload(ctx context.Context, file multipart.File, head *multipart.FileHeader, bizName, bizKey string, notUpload string) *model.File {
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs := s.GetFileSystem(driver)
 	mime := head.Header.Get("Content-Type")
 	fileModel := model.NewFile(app.UserId, app.Id.Hex(), driver.Id.Hex(), driver.Dir, head.Filename, mime, head.Size, bizName, bizKey)
 	//hash
 	copyBuf := make([]byte, 1024*1024)
 	ha := sha256.New()
 	if _, err := io.CopyBuffer(ha, file, copyBuf); err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	fileModel.Sha256 = hex.EncodeToString(ha.Sum(nil))
 	//复位指针
 	file.Seek(0, 0)
-	err := fs.Put(ctx, fileModel, file)
-	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+	//上传图片
+	wg := &sync.WaitGroup{}
+	limiter := make(chan error, 1)
+	wg.Add(1)
+	go s.PutFile(ctx, fileModel, file, wg, limiter)
+	// go s.PutFile(ctx, fileModel, file, wg, limiter)
+	wg.Wait()
+	if err := <-limiter; err != nil {
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	//入库
-	err = fileModel.Add(ctx)
-	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+	if err := fileModel.Add(ctx); err != nil {
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
-	//裁剪图片
+	// //裁剪图片
 	for _, v := range constant.PROCESS_TYPE {
-		_, err := s.Process(ctx, driver, fileModel, v)
-		if err != nil {
-			slog.ErrorCtx(ctx, err.Error(), err)
-			gowk.Panic(gowk.ERR, err.Error())
+		if _, err := s.Process(ctx, driver, fileModel, v); err != nil {
+			gowk.Panic(gowk.NewError(err.Error()), err)
 		}
 	}
 	return fileModel
 }
 
+func (s *FileService) PutFile(ctx context.Context, file *model.File, reader io.Reader, wg *sync.WaitGroup, limiter chan error) {
+	defer wg.Done()
+	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	fs := s.GetFileSystem(driver)
+	limiter <- fs.Put(ctx, file, reader)
+}
+
 // 删除
 func (s *FileService) Delete(ctx context.Context, fileName string) {
 	fileModel := &model.File{}
-	err := fileModel.Delete(ctx, fileName)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err.Error())
+	if err := fileModel.Delete(ctx, fileName); err != nil {
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 }
 
@@ -76,25 +81,21 @@ func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, i
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR_DBERR, err.Error())
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	driverModel := &model.Driver{}
 	driver, err := driverModel.GetById(ctx, file.DriverId)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR_DBERR, err.Error())
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	fs := s.GetFileSystem(driver)
 	process, err := s.Process(ctx, driver, file, tp)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR_DBERR, err.Error())
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	body, err := fs.Get(ctx, process.Path)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR_DBERR, err.Error())
+		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	return process.Size, file.Mime, body
 }
@@ -129,7 +130,7 @@ func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
 	fileModel := &model.File{}
 	file, err := fileModel.GetByKey(ctx, key)
 	if err != nil {
-		gowk.Panic(gowk.ERR_DBERR, err.Error())
+		gowk.Panic(gowk.ERR_DBERR, err)
 	}
 	return file
 }
@@ -138,7 +139,7 @@ func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
 func (s *FileService) GetFileSystem(driver *model.Driver) driver.Handler {
 	fs, err := filesystem.NewFileSystem(driver)
 	if err != nil {
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	return fs
 }

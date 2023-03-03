@@ -6,7 +6,6 @@ import (
 	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/service"
-	"golang.org/x/exp/slog"
 )
 
 type AppController struct{}
@@ -20,8 +19,7 @@ func (a *AppController) Add(ctx *gin.Context) {
 	//获取参数
 	err := ctx.ShouldBind(params)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	service.NewAppService().CreateApp(ctx, params)
 	gowk.Response().Success(ctx, nil)

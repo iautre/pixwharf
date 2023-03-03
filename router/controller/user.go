@@ -5,7 +5,6 @@ import (
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/service"
-	"golang.org/x/exp/slog"
 )
 
 type UserController struct{}
@@ -18,8 +17,7 @@ func (uc *UserController) Register(ctx *gin.Context) {
 	params := &dto.RegisterParams{}
 	err := ctx.ShouldBind(params)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	token, user := service.NewUserService().Register(ctx, params)
 	gowk.Response().Success(ctx, &dto.LoginRes{
@@ -34,8 +32,7 @@ func (uc *UserController) Login(ctx *gin.Context) {
 	params := &dto.LoginParams{}
 	err := ctx.ShouldBind(params)
 	if err != nil {
-		slog.ErrorCtx(ctx, err.Error(), err)
-		gowk.Panic(gowk.ERR, err.Error())
+		gowk.Panic(gowk.ERR, err)
 	}
 	tokens, user := service.NewUserService().Login(ctx, params)
 	gowk.Response().Success(ctx, &dto.LoginRes{
