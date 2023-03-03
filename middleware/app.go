@@ -15,7 +15,7 @@ func CheckAppMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		//优先appkey
 		key := ctx.Param("key")
-		secret := ctx.GetHeader("x-app-secret")
+		secret := ctx.GetHeader("X-App-Secret")
 		if key == "" || secret == "" {
 			gowk.Panic(gowk.ERR, errors.New("无认证参数"))
 		}
