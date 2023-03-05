@@ -20,6 +20,9 @@ type File struct {
 	Name     string              `json:"name" bson:"name"`
 	Ext      string              `json:"ext" bson:"ext"`
 	Path     string              `json:"path" bson:"path"`
+	Webp     string              `json:"webp" bson:"webp"`
+	Width    int                 `json:"width" bson:"width"`
+	Height   int                 `json:"height" bson:"height"`
 	Sha256   string              `json:"sha256" bson:"sha256"`
 	Size     int64               `json:"size" bson:"size"`
 	Process  map[string]*Process `json:"process" bson:"process"`
@@ -50,12 +53,14 @@ func NewFile(userId, appId, driverId, dir, fileName, mime string, size int64, bi
 	name := string(fileName)
 	ext := strings.ToLower(filepath.Ext(name))
 	path := filepath.Join(dir, created.Format("2006"), created.Format("01"))
+	webp := filepath.Join(dir, "webp", created.Format("2006"), created.Format("01"))
 	return &File{
 		Id:       _id,
 		Mime:     mime,
 		Ext:      ext,
 		Name:     fileName,
 		Path:     fmt.Sprintf("%s/%s%s", path, key, ext),
+		Webp:     fmt.Sprintf("%s/%s%s", webp, key, ".webp"),
 		Size:     size,
 		UserId:   userId,
 		AppId:    appId,

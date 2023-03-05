@@ -35,7 +35,7 @@ func Routers() *gin.Engine {
 	router.Use(mwCORS)
 	// log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
 	// log.SetLevel(log.TraceLevel)
-	router.Use(gowk.Middleware().Recover(), log.RequestMiddleware())
+	router.Use(log.RequestMiddleware(), gowk.Middleware().Recover())
 
 	//自定义接口
 	fileController := &controller.FileController{}
@@ -50,6 +50,7 @@ func Routers() *gin.Engine {
 
 	// 外部接口使用 文件上传 //按顺序校验 应用-存储驱动
 	router.POST(":key",
+		middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.Upload,

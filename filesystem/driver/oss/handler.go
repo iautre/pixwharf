@@ -46,8 +46,8 @@ func (handler *Driver) Get(ctx context.Context, path string) (io.ReadCloser, err
 }
 
 // Put 将文件流保存到指定目录
-func (handler *Driver) Put(ctx context.Context, file *model.File, reader io.Reader) error {
-	return handler.bucket.PutObject(file.Path, reader)
+func (handler *Driver) Put(ctx context.Context, path string, reader io.Reader) error {
+	return handler.bucket.PutObject(path, reader)
 }
 
 // Delete 删除一个或多个文件，

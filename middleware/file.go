@@ -27,3 +27,38 @@ func PreviewMiddleware() gin.HandlerFunc {
 		// ctx.Abort()
 	}
 }
+
+const maxFile int64 = 50 * 1024 * 1024
+
+func CheckUploadFileMiddleware() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		// contentType := ctx.Request.Header.Get("content-type")
+		// contentLen := ctx.Request.ContentLength
+		// if !strings.Contains(contentType, "multipart/form-data") {
+		// 	gowk.Panic(gowk.ERR, errors.New("contentType错误"))
+		// 	ctx.Abort()
+		// 	return
+		// }
+		// if contentLen >= maxFile { // 50 MB
+		// 	gowk.Panic(gowk.ERR, errors.New("超出大小"))
+		// 	ctx.Abort()
+		// 	return
+		// }
+		// if err := ctx.Request.ParseMultipartForm(maxFile); err != nil {
+		// 	gowk.Panic(gowk.NewError("ParseMultipartForm error"), err)
+		// 	ctx.Abort()
+		// 	return
+		// }
+		// if len(ctx.Request.MultipartForm.File) == 0 {
+		// 	gowk.Panic(gowk.NewError("not have any file"), nil)
+		// 	ctx.Abort()
+		// 	return
+		// }
+		// if len(ctx.Request.MultipartForm.File) > 1 {
+		// 	gowk.Panic(gowk.NewError("allow one file"), nil)
+		// 	ctx.Abort()
+		// 	return
+		// }
+		ctx.Next()
+	}
+}
