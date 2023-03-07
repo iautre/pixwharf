@@ -16,10 +16,6 @@ const CONTEXT_USER_KEY = "CONTEXT_USER_KEY"
 type UserService struct {
 }
 
-func NewUserService() *UserService {
-	return &UserService{}
-}
-
 func (u *UserService) GetByToken(ctx context.Context, token string) *model.User {
 	m := &model.User{}
 	user, err := m.GetByToken(ctx, token)
@@ -64,7 +60,8 @@ func (u *UserService) Register(ctx *gin.Context, params *dto.RegisterParams) (*m
 		Name:        constant.DEFAULT_APP_NAME,
 		Description: "默认",
 	}
-	app := NewAppService().CreateApp(ctx, appParams)
+	var appService AppService
+	app := appService.CreateApp(ctx, appParams)
 	user.Apps = []*model.App{app}
 	//返回token
 	return u.CreateToken(ctx, user), user

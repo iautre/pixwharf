@@ -1,9 +1,12 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/constant"
 )
 
@@ -28,37 +31,42 @@ func PreviewMiddleware() gin.HandlerFunc {
 	}
 }
 
-const maxFile int64 = 50 * 1024 * 1024
+const (
+	maxFile   int64 = 50 << 20 //50m
+	maxMemory int64 = 5 << 20  //5m
+)
 
 func CheckUploadFileMiddleware() gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		// contentType := ctx.Request.Header.Get("content-type")
-		// contentLen := ctx.Request.ContentLength
-		// if !strings.Contains(contentType, "multipart/form-data") {
-		// 	gowk.Panic(gowk.ERR, errors.New("contentType错误"))
-		// 	ctx.Abort()
-		// 	return
-		// }
-		// if contentLen >= maxFile { // 50 MB
-		// 	gowk.Panic(gowk.ERR, errors.New("超出大小"))
-		// 	ctx.Abort()
-		// 	return
-		// }
-		// if err := ctx.Request.ParseMultipartForm(maxFile); err != nil {
-		// 	gowk.Panic(gowk.NewError("ParseMultipartForm error"), err)
-		// 	ctx.Abort()
-		// 	return
-		// }
-		// if len(ctx.Request.MultipartForm.File) == 0 {
-		// 	gowk.Panic(gowk.NewError("not have any file"), nil)
-		// 	ctx.Abort()
-		// 	return
-		// }
-		// if len(ctx.Request.MultipartForm.File) > 1 {
-		// 	gowk.Panic(gowk.NewError("allow one file"), nil)
-		// 	ctx.Abort()
-		// 	return
-		// }
-		ctx.Next()
+	return func(c *gin.Context) {
+		contentType := c.Request.Header.Get("content-type")
+		contentLen := c.Request.ContentLength
+		if !strings.Contains(contentType, "multipart/form-data") {
+			gowk.Panic(gowk.ERR, errors.New("contentType错误"))
+			c.Abort()
+			return
+		}
+		if contentLen >= maxFile { // 50 MB
+			gowk.Panic(gowk.ERR, errors.New("超出大小"))
+			c.Abort()
+			return
+		}
+		if c.Request.MultipartForm == nil {
+			if err := c.Request.ParseMultipartForm(maxFile); err != nil {
+				gowk.Panic(gowk.NewError("ParseMultipartForm error"), err)
+				c.Abort()
+				return
+			}
+		}
+		if len(c.Request.MultipartForm.File) == 0 {
+			gowk.Panic(gowk.NewError("not have any file"), nil)
+			c.Abort()
+			return
+		}
+		if len(c.Request.MultipartForm.File) > 1 {
+			gowk.Panic(gowk.NewError("allow one file"), nil)
+			c.Abort()
+			return
+		}
+		c.Next()
 	}
 }

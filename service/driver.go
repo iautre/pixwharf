@@ -10,13 +10,9 @@ import (
 
 type DriverService struct{}
 
-func NewDriverService() *DriverService {
-	return &DriverService{}
-}
-
-func (s *DriverService) CreateApp(ctx context.Context, params *dto.AddDriverParams) *model.Driver {
+func (s *DriverService) CreateDriver(ctx context.Context, params *dto.AddDriverParams) *model.Driver {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
-	driver := model.NewDriver(user.Id.Hex(), params.Provider, params.Bucket, params.Endpoint, params.Key, params.Secret)
+	driver := model.NewDriver(user.Id.Hex(), params.Provider, params.Bucket, params.Endpoint, params.Key, params.Secret, params.Style)
 	err := driver.Add(ctx)
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)

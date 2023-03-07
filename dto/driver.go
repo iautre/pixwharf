@@ -7,4 +7,5 @@ type AddDriverParams struct {
 	Key      string `json:"key"`
 	Secret   string `json:"secret"`
 	Dir      string `json:"dir"`
+	Style    string `json:"style"`
 }

@@ -22,6 +22,7 @@ type Driver struct {
 	Key      string             `json:"key" bson:"key" ini:"key"`
 	Secret   string             `json:"secret" bson:"secret" ini:"secret"`
 	Dir      string             `json:"dir" bson:"dir"`
+	Style    string             `json:"style" bson:"style"`
 	Status   types.Status       `json:"status" bson:"status"`
 	Created  gowk.Time          `json:"created" bson:"created"`
 	Updated  gowk.Time          `json:"updated" bson:"updated"`
@@ -37,7 +38,7 @@ func (d *Driver) Collection() *mongo.Collection {
 	return gowk.DBs[*mongo.Client]().Database(d.Database()).Collection(d.Table())
 }
 
-func NewDriver(userId, provider, bucket, endpoint, key, secret string) *Driver {
+func NewDriver(userId, provider, bucket, endpoint, key, secret, style string) *Driver {
 	return &Driver{
 		Id:       primitive.NewObjectID(),
 		UserId:   userId,
@@ -46,6 +47,7 @@ func NewDriver(userId, provider, bucket, endpoint, key, secret string) *Driver {
 		Endpoint: endpoint,
 		Key:      key,
 		Secret:   secret,
+		Style:    style,
 		Status:   constant.ENABLE,
 		Created:  gowk.Now(),
 		Updated:  gowk.Now(),

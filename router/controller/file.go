@@ -32,11 +32,6 @@ func (fc *FileController) List(ctx *gin.Context) {}
 func (fc *FileController) Upload(c *gin.Context) {
 	var service service.FileService
 	c.ShouldBind(&service)
-	if c.Request.MultipartForm == nil {
-		if err := c.Request.ParseMultipartForm(5 << 20); err != nil {
-			gowk.Panic(gowk.ERR, err)
-		}
-	}
 	f, fh, err := c.Request.FormFile("file")
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)

@@ -31,7 +31,7 @@ const (
 
 var PROCESS_TYPE = map[string]string{
 	"0": DEFAULT_IMAGE_PROCESS_TYPE,
-	"1": "fhd",
+	"1": "webp",
 	// "2": "qhd",
 	// "3": "uhd",
 }

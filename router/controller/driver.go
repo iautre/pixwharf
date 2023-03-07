@@ -13,18 +13,20 @@ type DriverController struct{}
 func (a *DriverController) List(ctx *gin.Context) {}
 
 func (a *DriverController) Add(ctx *gin.Context) {
-	params := &dto.AddDriverParams{}
+	var params dto.AddDriverParams
 	//获取参数
-	err := ctx.ShouldBind(params)
+	err := ctx.ShouldBind(&params)
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)
 	}
-	service.NewDriverService().CreateApp(ctx, params)
+	var driverService service.DriverService
+	driverService.CreateDriver(ctx, &params)
 	gowk.Response().Success(ctx, nil)
 }
 
 func (a *DriverController) Status(ctx *gin.Context) {
 	appId := ctx.Param("appid")
-	service.NewAppService().UpdateStatus(ctx, appId, constant.DISABLE)
+	var appService service.AppService
+	appService.UpdateStatus(ctx, appId, constant.DISABLE)
 	gowk.Response().Success(ctx, nil)
 }

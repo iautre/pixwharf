@@ -18,7 +18,8 @@ func CheckUserMiddleware() gin.HandlerFunc {
 			gowk.Panic(gowk.ERR, errors.New("无token"))
 		}
 		//通过token获取用户信息
-		user := service.NewUserService().GetByToken(ctx, token)
+		var userService service.UserService
+		user := userService.GetByToken(ctx, token)
 		//成功后存放user
 		ctx.Set(constant.CONTEXT_USER_KEY, user)
 	}

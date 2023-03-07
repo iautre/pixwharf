@@ -38,10 +38,12 @@ func Routers() *gin.Engine {
 	router.Use(log.RequestMiddleware(), gowk.Middleware().Recover())
 
 	//自定义接口
-	fileController := &controller.FileController{}
-	appController := &controller.AppController{}
-	userController := &controller.UserController{}
-	driverController := &controller.DriverController{}
+	var (
+		fileController   controller.FileController
+		appController    controller.AppController
+		userController   controller.UserController
+		driverController controller.DriverController
+	)
 	//注册和登录无需校验
 	router.POST("/api/login", userController.Login)
 	router.POST("/api/register", userController.Register)

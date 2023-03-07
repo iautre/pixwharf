@@ -12,10 +12,6 @@ import (
 type AppService struct {
 }
 
-func NewAppService() *AppService {
-	return &AppService{}
-}
-
 // 创建应用
 func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) *model.App {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)

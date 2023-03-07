@@ -20,7 +20,7 @@ func CheckAppMiddleware() gin.HandlerFunc {
 			gowk.Panic(gowk.ERR, errors.New("无认证参数"))
 		}
 		//通过appkey获取应用信息
-		appService := &service.AppService{}
+		var appService service.AppService
 		app := appService.GetByKey(ctx, key)
 		if app.Secret != secret {
 			gowk.Panic(gowk.ERR, errors.New("认证失败"))
@@ -36,7 +36,7 @@ func CheckUserAppMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		user := ctx.MustGet(constant.CONTEXT_USER_KEY).(*model.User)
 		//获取用户默认应用
-		appService := &service.AppService{}
+		var appService service.AppService
 		app := appService.GetUserDefault(ctx, user.Id.Hex())
 		//存放应用信息
 		ctx.Set(constant.CONTEXT_APP_KEY, app)
