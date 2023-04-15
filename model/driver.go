@@ -14,18 +14,29 @@ import (
 )
 
 type Driver struct {
-	Id       primitive.ObjectID `json:"id" bson:"_id,omitempty"`
-	UserId   string             `json:"-" bson:"userId"`
-	Provider string             `json:"provider" bson:"provider"`
-	Bucket   string             `json:"bucket" bson:"bucket" ini:"bucket"`
-	Endpoint string             `json:"endpoint" bson:"endpoint" ini:"endpoint"`
-	Key      string             `json:"key" bson:"key" ini:"key"`
-	Secret   string             `json:"secret" bson:"secret" ini:"secret"`
-	Dir      string             `json:"dir" bson:"dir"`
-	Style    string             `json:"style" bson:"style"`
-	Status   types.Status       `json:"status" bson:"status"`
-	Created  gowk.Time          `json:"created" bson:"created"`
-	Updated  gowk.Time          `json:"updated" bson:"updated"`
+	Id          primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	UserId      string             `json:"-" bson:"userId"`
+	Provider    string             `json:"provider" bson:"provider"`
+	Bucket      string             `json:"bucket" bson:"bucket"`
+	Region      string             `json:"region" bson:"region"`
+	Endpoint    string             `json:"endpoint" bson:"endpoint"`
+	STSEndpoint string             `json:"stsEndpoint" bson:"stsEndpoint"`
+	Key         string             `json:"key" bson:"key"`
+	Secret      string             `json:"secret" bson:"secret"`
+	Dir         string             `json:"dir" bson:"dir"`
+	Style       string             `json:"style" bson:"style"`
+	AssumeRole  *AssumeRole        `json:"assumeRole" bson:"assumeRole"`
+	Status      types.Status       `json:"status" bson:"status"`
+	Created     gowk.Time          `json:"created" bson:"created"`
+	Updated     gowk.Time          `json:"updated" bson:"updated"`
+}
+type AssumeRole struct {
+	DurationSeconds *int64 `json:"durationSeconds,omitempty"`
+	// ExternalId      *string `json:"externalId,omitempty"`
+	// Policy          *string `json:"policy,omitempty"`
+	RoleArn         *string `json:"roleArn,omitempty"`
+	RoleSessionName *string `json:"roleSessionName,omitempty"`
+	Dir             *string `json:"dir,omitempty"`
 }
 
 func (d *Driver) Database() string {
@@ -72,4 +83,11 @@ func (d *Driver) GetById(ctx context.Context, id string) (*Driver, error) {
 	_id, _ := primitive.ObjectIDFromHex(id)
 	err := d.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(d)
 	return d, err
+}
+
+type STS struct {
+	AccessKeyId     string `json:"accessKeyId"`
+	AccessKeySecret string `json:"accessKeySecret"`
+	StsToken        string `json:"stsToken"`
+	Bucket          string `json:"bucket"`
 }

@@ -4,16 +4,20 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"io"
+	"strconv"
 
+	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
+	sts "github.com/alibabacloud-go/sts-20150401/v2/client"
+	util "github.com/alibabacloud-go/tea-utils/v2/service"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/iautre/imgcloud/model"
 )
 
 // Driver 阿里云OSS策略适配器
 type Driver struct {
-	client *oss.Client
+	client *sts.Client
 	bucket *oss.Bucket
+	model  *model.Driver
 }
 
 func NewDriver(model *model.Driver) (*Driver, error) {
@@ -26,35 +30,29 @@ func NewDriver(model *model.Driver) (*Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	driver := &Driver{
-		client: client,
-		bucket: bucket,
-	}
-	return driver, nil
-}
-
-// Get 获取文件
-func (handler *Driver) Get(ctx context.Context, path string) (io.ReadCloser, error) {
-	body, err := handler.bucket.GetObject(path)
+	stsClient, err := sts.NewClient(&openapi.Config{
+		// 必填，您的 AccessKey ID
+		AccessKeyId: &model.Key,
+		// 必填，您的 AccessKey Secret
+		AccessKeySecret: &model.Secret,
+		Endpoint:        &model.STSEndpoint,
+	})
 	if err != nil {
 		return nil, err
 	}
-	//defer body.Close()
-	return body, nil
+	return &Driver{
+		client: stsClient,
+		bucket: bucket,
+		model:  model,
+	}, nil
 }
 
-// Put 将文件流保存到指定目录
-func (handler *Driver) Put(ctx context.Context, path string, reader io.Reader) error {
-	return handler.bucket.PutObject(path, reader)
-}
-
-// Delete 删除一个或多个文件，
-// 返回未删除的文件
 func (handler *Driver) Delete(ctx context.Context, files []string) error {
-
 	return nil
 }
-
+func (handler *Driver) Exist(ctx context.Context, path string) (bool, error) {
+	return false, nil
+}
 func (handler *Driver) Process(ctx context.Context, style, source, target string) (*model.Process, error) {
 	process := fmt.Sprintf("%s|sys/saveas,o_%v,b_%v", style, base64.URLEncoding.EncodeToString([]byte(target)), base64.URLEncoding.EncodeToString([]byte(handler.bucket.BucketName)))
 	result, err := handler.bucket.ProcessObject(source, process)
@@ -68,6 +66,42 @@ func (handler *Driver) Process(ctx context.Context, style, source, target string
 	}, nil
 }
 
-func (handler *Driver) Exist(ctx context.Context, path string) (bool, error) {
-	return handler.bucket.IsObjectExist(path)
+func (handler *Driver) GetSTS(ctx context.Context) (*model.STS, error) {
+	runtime := &util.RuntimeOptions{}
+	assumeRole := &sts.AssumeRoleRequest{
+		DurationSeconds: handler.model.AssumeRole.DurationSeconds,
+		// Policy:          handler.model.AssumeRole.Policy,
+		RoleArn:         handler.model.AssumeRole.RoleArn,
+		RoleSessionName: handler.model.AssumeRole.RoleSessionName,
+		// ExternalId:      handler.model.AssumeRole.ExternalId,
+	}
+	result, err := handler.client.AssumeRoleWithOptions(assumeRole, runtime)
+	if err != nil {
+		return nil, err
+	}
+	return &model.STS{
+		AccessKeyId:     *result.Body.Credentials.AccessKeyId,
+		AccessKeySecret: *result.Body.Credentials.AccessKeySecret,
+		StsToken:        *result.Body.Credentials.SecurityToken,
+	}, nil
+}
+func (handler *Driver) GetFileInfo(ctx context.Context, path string) (*model.FileInfo, error) {
+	meta, err := handler.bucket.GetObjectDetailedMeta(path)
+	if err != nil {
+		return nil, err
+	}
+	size, err := strconv.ParseInt(meta.Get("Content-Length"), 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	return &model.FileInfo{
+		Size: size,
+	}, nil
+}
+func (handler *Driver) Move(ctx context.Context, source, target string) error {
+	if _, err := handler.bucket.CopyObject(source, target); err != nil {
+		return err
+	}
+	err := handler.bucket.DeleteObject(source)
+	return err
 }

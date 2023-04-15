@@ -48,14 +48,27 @@ func Routers() *gin.Engine {
 	router.POST("/api/login", userController.Login)
 	router.POST("/api/register", userController.Register)
 	//文件访问
-	router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileController.Preview)
-
+	// router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileController.Preview)
+	router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileController.Redirect)
 	// 外部接口使用 文件上传 //按顺序校验 应用-存储驱动
-	router.POST(":key",
-		middleware.CheckUploadFileMiddleware(),
+	// router.POST(":key",
+	// 	middleware.CheckUploadFileMiddleware(),
+	// 	middleware.CheckAppMiddleware(),
+	// 	middleware.CheckDirverMiddleware(),
+	// 	fileController.Upload,
+	// )
+	router.GET("sts/:key",
+		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
-		fileController.Upload,
+		fileController.GetSTS,
+	)
+
+	router.POST(":key",
+		// middleware.CheckUploadFileMiddleware(),
+		middleware.CheckAppMiddleware(),
+		middleware.CheckDirverMiddleware(),
+		fileController.Save,
 	)
 
 	//管理api
@@ -66,11 +79,15 @@ func Routers() *gin.Engine {
 	api.PUT("/users", userController.Update)                    //修改信息
 	api.PUT("/users/bind/:driverId", userController.BindDriver) //设置默认存储
 	api.GET("/files", fileController.List)                      //分页
-	api.GET("/files/:name", fileController.Info)                //单个信息
+	api.GET("/files/:name", fileController.Info)
+	api.POST("/files/sts",
+		middleware.CheckUserAppMiddleware(),
+		middleware.CheckDirverMiddleware(),
+		fileController.GetSTS)
 	api.POST("/files",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
-		fileController.Upload) //文件上传
+		fileController.Save) //保存文件上传
 	api.DELETE("files/:name", fileController.Delete)              //删除文件
 	api.GET("/apps", appController.List)                          //分页
 	api.POST("/apps", appController.Add)                          //新增

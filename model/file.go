@@ -46,7 +46,12 @@ type Process struct {
 	Name  string `json:"name" bson:"name"`
 }
 
-func NewFile(userId, appId, driverId, dir, fileName, mime string, size int64, bizName, bizKey string) *File {
+type FileInfo struct {
+	Size int64  `json:"size" bson:"size"`
+	Mime string `json:"mime" bson:"mime"`
+}
+
+func NewFile(userId, appId, driverId, dir, fileName string, bizName, bizKey string) *File {
 	created := gowk.Now()
 	_id := primitive.NewObjectID()
 	key := _id.Hex()
@@ -55,12 +60,10 @@ func NewFile(userId, appId, driverId, dir, fileName, mime string, size int64, bi
 	path := filepath.Join(dir, created.Format("2006"), created.Format("01"))
 	return &File{
 		Id:       _id,
-		Mime:     mime,
 		Ext:      ext,
 		Name:     fileName,
 		Dir:      dir,
 		Path:     fmt.Sprintf("%s/%s%s", path, key, ext),
-		Size:     size,
 		UserId:   userId,
 		AppId:    appId,
 		DriverId: driverId,
