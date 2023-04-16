@@ -23,8 +23,10 @@ const (
 )
 
 const (
-	FILE_KEY                   = "name" //文件key
-	IMAGE_PROCESS_TYPE         = "tp"   //图片处理压缩类型
+	FILE_KEY                   = "name"  //文件key
+	IMAGE_PROCESS_TYPE         = "tp"    //图片处理压缩类型
+	IMAGE_PROCESS_TYPE_OTHER   = "other" //图片处理压缩类型其他信息
+	IMAGE_PROCESS_TYPE_SEP     = "!"     //图片压缩类型分割符
 	APP_KEY                    = "key"
 	DEFAULT_IMAGE_PROCESS_TYPE = "0" //图片默认压缩类型
 )
