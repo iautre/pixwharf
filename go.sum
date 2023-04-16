@@ -131,6 +131,8 @@ github.com/iautre/gowk v0.0.0-20230329140212-ce8f12aaeaff h1:2zwcScYierZmi0k94/5
 github.com/iautre/gowk v0.0.0-20230329140212-ce8f12aaeaff/go.mod h1:iCjU/f7Ci43EKtsgknHHqrM1oWbj0mcDvvMBsF8C8Tk=
 github.com/iautre/gowk v0.0.0-20230415084336-cfd5becb83cd h1:GGJqs5P2ghi0jAcJCaRA8LWDDoE377aVCiXiSd9FPA4=
 github.com/iautre/gowk v0.0.0-20230415084336-cfd5becb83cd/go.mod h1:ukcUOidQjjzRMTiEH1jRbySKRCrHWTZimnrjHRL3ORo=
+github.com/iautre/gowk v0.0.0-20230416065305-2f7a2a5cc202 h1:M0tzPHznao6IHL6+h3JfBmXLcwxht/MZzNCs1RR9qUc=
+github.com/iautre/gowk v0.0.0-20230416065305-2f7a2a5cc202/go.mod h1:ukcUOidQjjzRMTiEH1jRbySKRCrHWTZimnrjHRL3ORo=
 github.com/iautre/snowflake v1.0.0 h1:xTCyLJ2lLlvnat9+81Gf2mfZT37x8xl8TIri6i4wpX4=
 github.com/iautre/snowflake v1.0.0/go.mod h1:lM6bONdopaz72wZyqyEEELWWKtMAjOGtiI6Ln4quVjc=
 github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=
