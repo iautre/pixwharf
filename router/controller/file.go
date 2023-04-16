@@ -2,6 +2,7 @@ package controller
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
@@ -27,7 +28,11 @@ func NewFileController() *FileController {
 	return &FileController{}
 }
 func (fc *FileController) Redirect(ctx *gin.Context) {
-
+	key := ctx.Param(constant.FILE_KEY)
+	tp := ctx.Param(constant.IMAGE_PROCESS_TYPE)
+	var service service.FileService
+	url := service.GetRedirectUrl(ctx, key, constant.PROCESS_TYPE[tp])
+	ctx.Redirect(http.StatusFound, fmt.Sprintf("https://p1.static.example.com/%s", url))
 }
 
 // 详细信息

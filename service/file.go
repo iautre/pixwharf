@@ -108,6 +108,35 @@ func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
 	return file
 }
 
+// 获取文件信息
+func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) string {
+	var fileModel model.File
+	file, err := fileModel.GetByKey(ctx, key)
+	if err != nil {
+		gowk.Panic(gowk.ERR_DBERR, err)
+	}
+	var driverModel model.Driver
+	driver, err := driverModel.GetById(ctx, file.DriverId)
+	if err != nil {
+		gowk.Panic(gowk.ERR_DBERR, err)
+	}
+	if file.Process == nil {
+		process, err := s.Process(ctx, driver, file, tp)
+		if err != nil {
+			gowk.Panic(gowk.ERR_DBERR, err)
+		}
+		return process.Path
+	}
+	if _, ok := file.Process[tp]; !ok {
+		process, err := s.Process(ctx, driver, file, tp)
+		if err != nil {
+			gowk.Panic(gowk.ERR_DBERR, err)
+		}
+		return process.Path
+	}
+	return file.Process[tp].Path
+}
+
 // 删除
 func (s *FileService) Delete(ctx context.Context, fileName string) {
 	fileModel := &model.File{}
