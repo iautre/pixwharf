@@ -29,9 +29,9 @@ func NewFileController() *FileController {
 }
 func (fc *FileController) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
-	tp := ctx.Param(constant.IMAGE_PROCESS_TYPE)
 	var service service.FileService
-	url := service.GetRedirectUrl(ctx, key, constant.PROCESS_TYPE[tp])
+	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
+	url := service.GetRedirectUrl(ctx, key, tp)
 	ctx.Redirect(http.StatusFound, fmt.Sprintf("https://p1.static.example.com/%s", url))
 }
 

@@ -17,6 +17,7 @@ func PreviewMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		// if ctx.Request.Host == "upload.example.net" {
 		tp := ctx.Param(constant.IMAGE_PROCESS_TYPE)
+		tp = strings.Split(tp, "!")[0]
 		v, ok := constant.PROCESS_TYPE[tp]
 		if !ok {
 			ctx.Status(http.StatusNotFound)
