@@ -57,14 +57,14 @@ func Routers() *gin.Engine {
 	// 	middleware.CheckDirverMiddleware(),
 	// 	fileController.Upload,
 	// )
-	router.GET("sts/:key",
+	router.GET("/sts/:key",
 		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.GetSTS,
 	)
 
-	router.POST(":key",
+	router.POST("/sts/:key",
 		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
