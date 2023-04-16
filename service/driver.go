@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/iautre/gowk"
+	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/model"
 )
@@ -24,7 +25,7 @@ func (ds *DriverService) GetById(ctx context.Context, id string) *model.Driver {
 	m := &model.Driver{}
 	driver, err := m.GetById(ctx, id)
 	if err != nil {
-		gowk.Panic(gowk.NewError("应用不存在"), err)
+		gowk.Panic(constant.ERR_NO_DRIVER, err)
 	}
 	return driver
 }
