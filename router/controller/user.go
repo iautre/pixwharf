@@ -20,9 +20,10 @@ func (uc *UserController) Register(ctx *gin.Context) {
 		gowk.Panic(gowk.ERR, err)
 	}
 	var userService service.UserService
-	token, user := userService.Register(ctx, params)
+	user := userService.Register(ctx, params)
+	token := gowk.Login(ctx, user.Id.Hex())
 	gowk.Response().Success(ctx, &dto.LoginRes{
-		Token:    token.Token,
+		Token:    token.Value,
 		Nickname: user.Nickname,
 		UserId:   user.Id.Hex(),
 	})
@@ -36,9 +37,10 @@ func (uc *UserController) Login(ctx *gin.Context) {
 		gowk.Panic(gowk.ERR, err)
 	}
 	var userService service.UserService
-	tokens, user := userService.Login(ctx, params)
+	user := userService.Login(ctx, params)
+	token := gowk.Login(ctx, user.Id.Hex())
 	gowk.Response().Success(ctx, &dto.LoginRes{
-		Token:    tokens.Token,
+		Token:    token.Value,
 		UserId:   user.Id.Hex(),
 		Nickname: user.Nickname,
 	})

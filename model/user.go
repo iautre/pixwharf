@@ -39,16 +39,14 @@ func (u *User) Collection() *mongo.Collection {
 
 func NewUser(phone, email, nickname string) *User {
 	return &User{
-		Id:        primitive.NewObjectID(),
-		Phone:     phone,
-		Email:     email,
-		Nickname:  nickname,
-		Group:     constant.USER_GROUP_DEFAULT,
-		Status:    constant.ENABLE,
-		Created:   gowk.Now(),
-		Updated:   gowk.Now(),
-		LastLogin: gowk.Now(),
-		Token:     gowk.UUID(),
+		Id:       primitive.NewObjectID(),
+		Phone:    phone,
+		Email:    email,
+		Nickname: nickname,
+		Group:    constant.USER_GROUP_DEFAULT,
+		Status:   constant.ENABLE,
+		Created:  gowk.Now(),
+		Updated:  gowk.Now(),
 	}
 }
 func (u *User) Add(ctx context.Context) error {
@@ -65,7 +63,11 @@ func (u *User) Add(ctx context.Context) error {
 	return err
 
 }
-
+func (m *User) GetById(ctx context.Context, id string) (*User, error) {
+	_id, _ := primitive.ObjectIDFromHex(id)
+	err := m.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(m)
+	return m, err
+}
 func (m *User) GetByToken(ctx context.Context, token string) (*User, error) {
 	err := m.Collection().FindOne(ctx, bson.M{"token": token}).Decode(m)
 	return m, err

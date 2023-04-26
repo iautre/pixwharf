@@ -72,7 +72,7 @@ func Routers() *gin.Engine {
 	)
 
 	//管理api
-	api := router.Group("/api", middleware.CheckUserMiddleware())
+	api := router.Group("/api", gowk.CheckLoginMiddleware(), middleware.CheckUserMiddleware())
 	api.GET("/users", middleware.CheckAdminMiddleware(), userController.List)       //分页（管理员）
 	api.PUT("/users/:id", middleware.CheckAdminMiddleware(), userController.Status) //启用禁用（管理员）
 	//只能自己
@@ -80,11 +80,11 @@ func Routers() *gin.Engine {
 	api.PUT("/users/bind/:driverId", userController.BindDriver) //设置默认存储
 	api.GET("/files", fileController.List)                      //分页
 	api.GET("/files/:name", fileController.Info)
-	api.POST("/files/sts",
+	api.GET("/files/sts",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.GetSTS)
-	api.POST("/files",
+	api.POST("/files/sts",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.Save) //保存文件上传
