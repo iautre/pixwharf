@@ -13,8 +13,8 @@ import (
 func CheckUserMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		var userService service.UserService
-		loginId := gowk.GetLoginId(ctx)
-		user := userService.GetById(ctx, loginId.(string))
+		loginId := gowk.GetLoginId[string](ctx)
+		user := userService.GetById(ctx, loginId)
 		//成功后存放user
 		ctx.Set(constant.CONTEXT_USER_KEY, user)
 	}
