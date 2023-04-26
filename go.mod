@@ -9,7 +9,7 @@ require (
 	github.com/aliyun/aliyun-oss-go-sdk v2.2.7+incompatible
 	github.com/gin-contrib/cors v1.4.0
 	github.com/gin-gonic/gin v1.9.0
-	github.com/iautre/gowk v0.0.0-20230426133948-9bca97f0c2b9
+	github.com/iautre/gowk v0.0.0-20230426135047-ed81f9970a47
 	go.mongodb.org/mongo-driver v1.11.4
 )
 
