@@ -32,12 +32,11 @@ func (fc *FileController) Redirect(ctx *gin.Context) {
 	var service service.FileService
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
 	url := service.GetRedirectUrl(ctx, key, tp)
-	ctx.Redirect(http.StatusFound,
-		fmt.Sprintf(
-			"https://p1.static.example.com/%s%s%v",
-			url,
-			constant.IMAGE_PROCESS_TYPE_SEP,
-			ctx.MustGet(constant.IMAGE_PROCESS_TYPE_OTHER)))
+	other := ctx.MustGet(constant.IMAGE_PROCESS_TYPE_OTHER)
+	if other != "" {
+		other = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, other)
+	}
+	ctx.Redirect(http.StatusFound, fmt.Sprintf("https://p1.static.example.com/%s%s", url, other))
 }
 
 // 详细信息
