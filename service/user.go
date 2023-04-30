@@ -37,11 +37,11 @@ func (u *UserService) GetByToken(ctx context.Context, token string) *model.User 
 // 登录
 func (u *UserService) Login(ctx context.Context, params *dto.LoginParams) *model.User {
 	//校验code和account
-	if params.Accout != "13800138000" || params.Code != "0000000" {
+	if params.Account != "13800138000" || params.Code != "0000000" {
 		gowk.Panic(gowk.NewError("账号或密码错误"), errors.New("账号或密码错误"))
 	}
 	user := &model.User{}
-	user, err := user.GetByPhone(ctx, params.Accout)
+	user, err := user.GetByPhone(ctx, params.Account)
 	if err != nil {
 		gowk.Panic(gowk.NewError("登陆失败2"), err)
 	}

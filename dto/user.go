@@ -7,8 +7,8 @@ type RegisterParams struct {
 	Description string `json:"description"`
 }
 type LoginParams struct {
-	Accout string `json:"accout"`
-	Code   string `json:"code"`
+	Account string `json:"account"`
+	Code    string `json:"code"`
 }
 
 type LoginRes struct {
