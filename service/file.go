@@ -45,25 +45,36 @@ func (s *FileService) GetSTS(ctx context.Context) *dto.STS {
 func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.File {
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fileModel := model.NewFile(app.UserId, app.Id.Hex(), driver.Id.Hex(), driver.Dir, dto.Name, dto.BizName, dto.BizKey)
+	fileModel := model.NewFile(
+		app.UserId,
+		app.Id.Hex(),
+		driver.Id.Hex(),
+		filepath.Join(driver.Dir, app.Dir),
+		dto.Name,
+		dto.Size,
+		dto.BizName,
+		dto.BizKey)
 	fs := s.GetFileSystem(driver)
 	if err := fs.Move(ctx, dto.Path, fileModel.Path); err != nil {
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
-	info, err := fs.GetFileInfo(ctx, fileModel.Path)
-	if err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
-	}
-	fileModel.Size = info.Size
+	// info, err := fs.GetFileInfo(ctx, fileModel.Path)
+	// if err != nil {
+	// 	gowk.Panic(gowk.NewError(err.Error()), err)
+	// }
+	// fileModel.Size = info.Size
 	//入库
 	if err := fileModel.Add(ctx); err != nil {
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 
 	for _, v := range constant.PROCESS_TYPE {
-		if _, err := s.Process(ctx, driver, fileModel, v); err != nil {
-			gowk.Panic(gowk.NewError(err.Error()), err)
-		}
+		tp := v
+		go func() {
+			if _, err := s.Process(ctx, driver, fileModel, tp); err != nil {
+				gowk.Panic(gowk.NewError(err.Error()), err)
+			}
+		}()
 	}
 	return fileModel
 }

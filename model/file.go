@@ -51,7 +51,7 @@ type FileInfo struct {
 	Mime string `json:"mime" bson:"mime"`
 }
 
-func NewFile(userId, appId, driverId, dir, fileName string, bizName, bizKey string) *File {
+func NewFile(userId, appId, driverId, dir, fileName string, size int64, bizName, bizKey string) *File {
 	created := gowk.Now()
 	_id := primitive.NewObjectID()
 	key := _id.Hex()
@@ -64,6 +64,7 @@ func NewFile(userId, appId, driverId, dir, fileName string, bizName, bizKey stri
 		Name:     fileName,
 		Dir:      dir,
 		Path:     fmt.Sprintf("%s/%s%s", path, key, ext),
+		Size:     size,
 		UserId:   userId,
 		AppId:    appId,
 		DriverId: driverId,
