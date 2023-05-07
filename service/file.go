@@ -8,6 +8,7 @@ import (
 	_ "image/png"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/constant"
@@ -95,14 +96,25 @@ func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileMod
 	target := strings.TrimSuffix(strings.TrimPrefix(fileModel.Path, fileModel.Dir), fileModel.Ext)
 	target = fmt.Sprintf("%s%s", target, ".webp")
 	target = filepath.Join(fileModel.Dir, tp, target)
-	fs := s.GetFileSystem(driver)
-	process, err := fs.Process(ctx, driver.Style, fileModel.Path, target)
+	process := &model.Process{
+		Path:   target,
+		Style:  driver.Style,
+		Name:   tp,
+		Status: constant.PROCESS_STATUS_START,
+	}
+	err := fileModel.AddProcess(ctx, process)
 	if err != nil {
 		return nil, err
 	}
-	process.Name = tp
+	fs := s.GetFileSystem(driver)
+	processRes, err := fs.Process(ctx, driver.Style, fileModel.Path, target)
+	if err != nil {
+		return nil, err
+	}
+	process.Size = processRes.Size
+	process.Status = constant.PROCESS_STATUS_OK
 	//更新文件信息
-	err = fileModel.AddProcess(ctx, process)
+	err = fileModel.UpdateProcess(ctx, process)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +157,22 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 		}
 		return process.Path
 	}
-	return file.Process[tp].Path
+	n := 0
+	for {
+		n = n + 1
+		if n == 10 {
+			gowk.Panic(gowk.ERR_DBERR, err)
+		}
+		if file.Process[tp].Status == constant.PROCESS_STATUS_OK {
+			return file.Process[tp].Path
+		}
+		time.Sleep(1e9)
+		file, err = fileModel.GetByKey(ctx, key)
+		if err != nil {
+			gowk.Panic(gowk.ERR_DBERR, err)
+		}
+	}
+	// return file.Process[tp].Path
 }
 
 // 删除

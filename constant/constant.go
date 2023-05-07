@@ -37,3 +37,8 @@ var PROCESS_TYPE = map[string]string{
 	// "2": "qhd",
 	// "3": "uhd",
 }
+
+const (
+	PROCESS_STATUS_START string = "start"
+	PROCESS_STATUS_OK    string = "ok"
+)

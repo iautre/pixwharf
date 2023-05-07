@@ -40,10 +40,11 @@ type Biz struct {
 }
 
 type Process struct {
-	Size  int64  `json:"size" bson:"size"`
-	Path  string `json:"path" bson:"path"`
-	Style string `json:"style" bson:"style"`
-	Name  string `json:"name" bson:"name"`
+	Size   int64  `json:"size" bson:"size"`
+	Path   string `json:"path" bson:"path"`
+	Style  string `json:"style" bson:"style"`
+	Name   string `json:"name" bson:"name"`
+	Status string `json:"status" bson:"status"`
 }
 
 type FileInfo struct {
@@ -88,6 +89,23 @@ func (f *File) Add(ctx context.Context) error {
 	return err
 }
 func (f *File) AddProcess(ctx context.Context, process *Process) error {
+	_id := f.Id
+	update := bson.M{"$set": bson.M{fmt.Sprintf("process.%v", process.Name): process}}
+	_, err := f.Collection().UpdateByID(ctx, _id, update)
+	return err
+}
+func (f *File) UpdateProcess(ctx context.Context, process *Process) error {
+	_id := f.Id
+	update := bson.M{
+		"$set": bson.M{
+			fmt.Sprintf("process.%v.size", process.Name):   process.Size,
+			fmt.Sprintf("process.%v.status", process.Name): process.Status,
+		},
+	}
+	_, err := f.Collection().UpdateByID(ctx, _id, update)
+	return err
+}
+func (f *File) StartProcess(ctx context.Context, process *Process) error {
 	// _id, err := primitive.ObjectIDFromHex(f.Key)
 	// if err != nil {
 	// 	return err
