@@ -40,5 +40,6 @@ var PROCESS_TYPE = map[string]string{
 
 const (
 	PROCESS_STATUS_START string = "start"
+	PROCESS_STATUS_FAIL  string = "fail"
 	PROCESS_STATUS_OK    string = "ok"
 )

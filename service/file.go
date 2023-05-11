@@ -88,27 +88,41 @@ func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileMod
 			Size: fileModel.Size,
 		}, nil
 	}
-
+	var process *model.Process
 	if v, ok := fileModel.Process[tp]; ok {
-		return v, nil
+		if v.Status != constant.PROCESS_STATUS_FAIL {
+			return v, nil
+		}
+		process = v
+		process.Size = 0
+		process.Status = constant.PROCESS_STATUS_START
+		err := fileModel.UpdateProcess(ctx, process)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		target := strings.TrimSuffix(strings.TrimPrefix(fileModel.Path, fileModel.Dir), fileModel.Ext)
+		target = fmt.Sprintf("%s%s", target, ".webp")
+		target = filepath.Join(fileModel.Dir, tp, target)
+		process = &model.Process{
+			Path:   target,
+			Style:  driver.Style,
+			Name:   tp,
+			Status: constant.PROCESS_STATUS_START,
+		}
+		err := fileModel.AddProcess(ctx, process)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	target := strings.TrimSuffix(strings.TrimPrefix(fileModel.Path, fileModel.Dir), fileModel.Ext)
-	target = fmt.Sprintf("%s%s", target, ".webp")
-	target = filepath.Join(fileModel.Dir, tp, target)
-	process := &model.Process{
-		Path:   target,
-		Style:  driver.Style,
-		Name:   tp,
-		Status: constant.PROCESS_STATUS_START,
-	}
-	err := fileModel.AddProcess(ctx, process)
-	if err != nil {
-		return nil, err
-	}
 	fs := s.GetFileSystem(driver)
-	processRes, err := fs.Process(ctx, driver.Style, fileModel.Path, target)
+	processRes, err := fs.Process(ctx, driver.Style, fileModel.Path, process.Path)
 	if err != nil {
+		process.Size = 0
+		process.Status = constant.PROCESS_STATUS_FAIL
+		//更新文件信息
+		fileModel.UpdateProcess(ctx, process)
 		return nil, err
 	}
 	process.Size = processRes.Size
@@ -146,14 +160,14 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 	if file.Process == nil {
 		process, err := s.Process(ctx, driver, file, tp)
 		if err != nil {
-			gowk.Panic(gowk.ERR_DBERR, err)
+			gowk.Panic(constant.ERR_FILE_PROCESS, err)
 		}
 		return process.Path
 	}
 	if _, ok := file.Process[tp]; !ok {
 		process, err := s.Process(ctx, driver, file, tp)
 		if err != nil {
-			gowk.Panic(gowk.ERR_DBERR, err)
+			gowk.Panic(constant.ERR_FILE_PROCESS, err)
 		}
 		return process.Path
 	}
@@ -161,9 +175,16 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 	for {
 		n = n + 1
 		if n == 10 {
-			gowk.Panic(gowk.ERR_DBERR, err)
+			gowk.Panic(constant.ERR_FILE_PROCESS)
 		}
-		if file.Process[tp].Status == constant.PROCESS_STATUS_OK {
+		if file.Process[tp].Status == constant.PROCESS_STATUS_FAIL {
+			process, err := s.Process(ctx, driver, file, tp)
+			if err != nil {
+				gowk.Panic(constant.ERR_FILE_PROCESS, err)
+			}
+			return process.Path
+		}
+		if file.Process[tp].Status != constant.PROCESS_STATUS_START {
 			return file.Process[tp].Path
 		}
 		time.Sleep(1e9)
