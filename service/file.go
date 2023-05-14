@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/iautre/gowk"
+	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/constant"
 	"github.com/iautre/imgcloud/dto"
 	"github.com/iautre/imgcloud/filesystem"
@@ -69,24 +70,19 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 
-	for _, v := range constant.PROCESS_TYPE {
-		tp := v
-		go func() {
-			if _, err := s.Process(ctx, driver, fileModel, tp); err != nil {
-				gowk.Panic(gowk.NewError(err.Error()), err)
-			}
-		}()
+	for _, tp := range constant.PROCESS_TYPE {
+		process, err := s.AddProcess(ctx, driver, fileModel, tp)
+		if err != nil {
+			gowk.Panic(gowk.NewError(err.Error()), err)
+		}
+		defaultSyncProcess.Add(ctx, driver, fileModel, process)
 	}
 	return fileModel
 }
 
-// 处理（裁剪）
-func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileModel *model.File, tp string) (*model.Process, error) {
+func (s *FileService) AddProcess(ctx context.Context, driver *model.Driver, fileModel *model.File, tp string) (*model.Process, error) {
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
-		return &model.Process{
-			Path: fileModel.Path,
-			Size: fileModel.Size,
-		}, nil
+		return fileModel.Process[tp], nil
 	}
 	var process *model.Process
 	if v, ok := fileModel.Process[tp]; ok {
@@ -100,22 +96,37 @@ func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileMod
 		if err != nil {
 			return nil, err
 		}
-	} else {
-		target := strings.TrimSuffix(strings.TrimPrefix(fileModel.Path, fileModel.Dir), fileModel.Ext)
-		target = fmt.Sprintf("%s%s", target, ".webp")
-		target = filepath.Join(fileModel.Dir, tp, target)
-		process = &model.Process{
-			Path:   target,
-			Style:  driver.Style,
-			Name:   tp,
-			Status: constant.PROCESS_STATUS_START,
-		}
-		err := fileModel.AddProcess(ctx, process)
-		if err != nil {
-			return nil, err
-		}
 	}
+	target := strings.TrimSuffix(strings.TrimPrefix(fileModel.Path, fileModel.Dir), fileModel.Ext)
+	target = fmt.Sprintf("%s%s", target, ".webp")
+	target = filepath.Join(fileModel.Dir, tp, target)
+	process = &model.Process{
+		Path:   target,
+		Style:  driver.Style,
+		Name:   tp,
+		Status: constant.PROCESS_STATUS_START,
+	}
+	err := fileModel.AddProcess(ctx, process)
+	if err != nil {
+		return nil, err
+	}
+	return process, nil
+}
 
+func (s *FileService) GetProcess(ctx context.Context, driver *model.Driver, fileModel *model.File, tp string) (*model.Process, error) {
+	process, err := s.AddProcess(ctx, driver, fileModel, tp)
+	if err != nil {
+		return nil, err
+	}
+	err = s.Process(ctx, driver, fileModel, process)
+	if err != nil {
+		return nil, err
+	}
+	return process, nil
+}
+
+// 处理（裁剪）
+func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileModel *model.File, process *model.Process) error {
 	fs := s.GetFileSystem(driver)
 	processRes, err := fs.Process(ctx, driver.Style, fileModel.Path, process.Path)
 	if err != nil {
@@ -123,16 +134,16 @@ func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileMod
 		process.Status = constant.PROCESS_STATUS_FAIL
 		//更新文件信息
 		fileModel.UpdateProcess(ctx, process)
-		return nil, err
+		return err
 	}
 	process.Size = processRes.Size
 	process.Status = constant.PROCESS_STATUS_OK
 	//更新文件信息
 	err = fileModel.UpdateProcess(ctx, process)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return process, nil
+	return nil
 }
 
 // 获取文件信息
@@ -158,14 +169,14 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 		gowk.Panic(gowk.ERR_DBERR, err)
 	}
 	if file.Process == nil {
-		process, err := s.Process(ctx, driver, file, tp)
+		process, err := s.GetProcess(ctx, driver, file, tp)
 		if err != nil {
 			gowk.Panic(constant.ERR_FILE_PROCESS, err)
 		}
 		return process.Path
 	}
 	if _, ok := file.Process[tp]; !ok {
-		process, err := s.Process(ctx, driver, file, tp)
+		process, err := s.GetProcess(ctx, driver, file, tp)
 		if err != nil {
 			gowk.Panic(constant.ERR_FILE_PROCESS, err)
 		}
@@ -178,7 +189,7 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 			gowk.Panic(constant.ERR_FILE_PROCESS)
 		}
 		if file.Process[tp].Status == constant.PROCESS_STATUS_FAIL {
-			process, err := s.Process(ctx, driver, file, tp)
+			process, err := s.GetProcess(ctx, driver, file, tp)
 			if err != nil {
 				gowk.Panic(constant.ERR_FILE_PROCESS, err)
 			}
@@ -344,3 +355,37 @@ func (s *FileService) GetFileSystem(driver *model.Driver) driver.Handler {
 // 	file.Sha256 = hex.EncodeToString(ha.Sum(nil))
 // 	return nil
 // }
+
+func init() {
+	go defaultSyncProcess.run()
+}
+
+var defaultSyncProcess syncProcess
+
+type syncProcess struct {
+	Process chan *processData
+}
+type processData struct {
+	Ctx     context.Context
+	File    *model.File
+	Driver  *model.Driver
+	Process *model.Process
+}
+
+func (s *syncProcess) run() {
+	s.Process = make(chan *processData, 20)
+	for {
+		process := <-s.Process
+		var fileService FileService
+		err := fileService.Process(process.Ctx, process.Driver, process.File, process.Process)
+		log.Error(process.Ctx, err.Error(), err)
+	}
+}
+func (s *syncProcess) Add(ctx context.Context, driver *model.Driver, fileModel *model.File, process *model.Process) {
+	s.Process <- &processData{
+		Ctx:     ctx,
+		Driver:  driver,
+		File:    fileModel,
+		Process: process,
+	}
+}
