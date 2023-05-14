@@ -71,18 +71,23 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 	}
 
 	for _, tp := range constant.PROCESS_TYPE {
-		process, err := s.AddProcess(ctx, driver, fileModel, tp)
-		if err != nil {
-			gowk.Panic(gowk.NewError(err.Error()), err)
+		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+			process, err := s.AddProcess(ctx, driver, fileModel, tp)
+			if err != nil {
+				gowk.Panic(gowk.NewError(err.Error()), err)
+			}
+			defaultSyncProcess.Add(ctx, driver, fileModel, process)
 		}
-		defaultSyncProcess.Add(ctx, driver, fileModel, process)
 	}
 	return fileModel
 }
 
 func (s *FileService) AddProcess(ctx context.Context, driver *model.Driver, fileModel *model.File, tp string) (*model.Process, error) {
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
-		return fileModel.Process[tp], nil
+		return &model.Process{
+			Path: fileModel.Path,
+			Size: fileModel.Size,
+		}, nil
 	}
 	var process *model.Process
 	if v, ok := fileModel.Process[tp]; ok {
@@ -118,9 +123,11 @@ func (s *FileService) GetProcess(ctx context.Context, driver *model.Driver, file
 	if err != nil {
 		return nil, err
 	}
-	err = s.Process(ctx, driver, fileModel, process)
-	if err != nil {
-		return nil, err
+	if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+		err = s.Process(ctx, driver, fileModel, process)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return process, nil
 }
