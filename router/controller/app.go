@@ -11,7 +11,7 @@ import (
 type AppController struct{}
 
 func (a *AppController) List(ctx *gin.Context) {
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }
 
 func (a *AppController) Add(ctx *gin.Context) {
@@ -23,16 +23,16 @@ func (a *AppController) Add(ctx *gin.Context) {
 	}
 	var appService service.AppService
 	appService.CreateApp(ctx, &params)
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }
 
 func (a *AppController) Status(ctx *gin.Context) {
 	appId := ctx.Param("appid")
 	var appService service.AppService
 	appService.UpdateStatus(ctx, appId, constant.DISABLE)
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }
 
 func (ac *AppController) BindDriver(ctx *gin.Context) {
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }

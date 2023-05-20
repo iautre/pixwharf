@@ -44,13 +44,13 @@ func (c *FileController) Info(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	var service service.FileService
 	file := service.GetInfo(ctx, key)
-	gowk.Response().Success(ctx, file)
+	gowk.Success(ctx, file)
 }
 
 func (fc *FileController) GetSTS(ctx *gin.Context) {
 	var service service.FileService
 	sts := service.GetSTS(ctx)
-	gowk.Response().Success(ctx, sts)
+	gowk.Success(ctx, sts)
 }
 func (fc *FileController) Save(ctx *gin.Context) {
 	var dto dto.SaveFileParams
@@ -64,7 +64,7 @@ func (fc *FileController) Save(ctx *gin.Context) {
 		Key:    file.GetKey(),
 		Sha256: file.Sha256,
 	}
-	gowk.Response().Success(ctx, fileRes)
+	gowk.Success(ctx, fileRes)
 }
 
 func (fc *FileController) List(ctx *gin.Context) {}
@@ -73,7 +73,7 @@ func (fc *FileController) List(ctx *gin.Context) {}
 func (fc *FileController) Delete(ctx *gin.Context) {
 	var service service.FileService
 	service.Delete(ctx, ctx.Param(constant.FILE_KEY))
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }
 
 // // 上传

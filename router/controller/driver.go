@@ -21,12 +21,12 @@ func (a *DriverController) Add(ctx *gin.Context) {
 	}
 	var driverService service.DriverService
 	driverService.CreateDriver(ctx, &params)
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }
 
 func (a *DriverController) Status(ctx *gin.Context) {
 	appId := ctx.Param("appid")
 	var appService service.AppService
 	appService.UpdateStatus(ctx, appId, constant.DISABLE)
-	gowk.Response().Success(ctx, nil)
+	gowk.Success(ctx, nil)
 }
