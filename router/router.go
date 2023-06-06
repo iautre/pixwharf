@@ -11,7 +11,7 @@ import (
 )
 
 func Routers() *gin.Engine {
-	router := gin.New()
+	router := gowk.New()
 
 	mwCORS := cors.New(cors.Config{
 		//准许跨域请求网站,多个使用,分开,限制使用*
@@ -34,7 +34,7 @@ func Routers() *gin.Engine {
 	router.Use(mwCORS)
 	// log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
 	// log.SetLevel(log.TraceLevel)
-	router.Use(gowk.LogTrace(), gowk.Recover())
+	// router.Use(gowk.LogTrace(), gowk.Recover())
 
 	//自定义接口
 	var (
