@@ -12,11 +12,11 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/log"
-	"github.com/iautre/imgcloud/constant"
-	"github.com/iautre/imgcloud/dto"
-	"github.com/iautre/imgcloud/filesystem"
-	"github.com/iautre/imgcloud/filesystem/driver"
-	"github.com/iautre/imgcloud/model"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgcloud/internal/pkg/dto"
+	"github.com/iautre/imgcloud/internal/pkg/filesystem"
+	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver"
+	"github.com/iautre/imgcloud/internal/pkg/model"
 	_ "golang.org/x/image/bmp"
 )
 

@@ -3,10 +3,10 @@ package filesystem
 import (
 	"errors"
 
-	"github.com/iautre/imgcloud/constant"
-	"github.com/iautre/imgcloud/filesystem/driver"
-	"github.com/iautre/imgcloud/filesystem/driver/oss"
-	"github.com/iautre/imgcloud/model"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver"
+	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver/oss"
+	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
 func NewFileSystem(driver *model.Driver) (driver.Handler, error) {

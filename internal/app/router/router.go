@@ -6,8 +6,8 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/middleware"
-	"github.com/iautre/imgcloud/router/controller"
+	"github.com/iautre/imgcloud/internal/app/middleware"
+	"github.com/iautre/imgcloud/internal/app/router/controller"
 )
 
 func Routers() *gin.Engine {

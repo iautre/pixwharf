@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/constant"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
 )
 
 var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.static.example.com"}

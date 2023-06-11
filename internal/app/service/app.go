@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/dto"
-	"github.com/iautre/imgcloud/model"
-	"github.com/iautre/imgcloud/types"
+	"github.com/iautre/imgcloud/internal/pkg/dto"
+	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/iautre/imgcloud/internal/pkg/types"
 )
 
 type AppService struct {

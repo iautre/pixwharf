@@ -2,9 +2,9 @@ package middleware
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/iautre/imgcloud/constant"
-	"github.com/iautre/imgcloud/model"
-	"github.com/iautre/imgcloud/service"
+	"github.com/iautre/imgcloud/internal/app/service"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
 func CheckDirverMiddleware() gin.HandlerFunc {

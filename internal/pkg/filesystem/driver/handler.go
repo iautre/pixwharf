@@ -3,7 +3,7 @@ package driver
 import (
 	"context"
 
-	"github.com/iautre/imgcloud/model"
+	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
 // Handler 存储策略适配器

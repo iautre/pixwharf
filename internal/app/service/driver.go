@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/constant"
-	"github.com/iautre/imgcloud/dto"
-	"github.com/iautre/imgcloud/model"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgcloud/internal/pkg/dto"
+	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
 type DriverService struct{}

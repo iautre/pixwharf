@@ -1,10 +1,9 @@
 package main
 
 import (
-	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/router"
+	"github.com/iautre/imgcloud/cmd/server"
 )
 
 func main() {
-	gowk.Run(router.Routers())
+	server.Run()
 }

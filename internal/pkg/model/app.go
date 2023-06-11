@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/iautre/imgcloud/constant"
-	"github.com/iautre/imgcloud/types"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgcloud/internal/pkg/types"
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
