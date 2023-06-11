@@ -11,8 +11,8 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/log"
-	"github.com/iautre/imgcloud/model"
-	"github.com/iautre/imgcloud/service"
+	"github.com/iautre/imgcloud/internal/app/service"
+	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
 func UploadOld() {
