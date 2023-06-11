@@ -6,8 +6,8 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
-	"github.com/iautre/imgcloud/constant"
-	"github.com/iautre/imgcloud/types"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgcloud/internal/pkg/types"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"

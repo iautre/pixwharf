@@ -1,6 +1,6 @@
 package constant
 
-import "github.com/iautre/imgcloud/types"
+import "github.com/iautre/imgcloud/internal/pkg/types"
 
 const (
 	DISABLE types.Status = iota //停用
