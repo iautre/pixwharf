@@ -164,11 +164,14 @@ func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
 }
 
 // 获取文件信息
-func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) string {
+func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool) {
 	var fileModel model.File
 	file, err := fileModel.GetByKey(ctx, key)
 	if err != nil {
 		gowk.Panic(gowk.ERR_DBERR, err)
+	}
+	if strings.ToLower(file.Ext) == ".mp4" {
+		return file.Path, false
 	}
 	var driverModel model.Driver
 	driver, err := driverModel.GetById(ctx, file.DriverId)
@@ -180,14 +183,14 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 		if err != nil {
 			gowk.Panic(constant.ERR_FILE_PROCESS, err)
 		}
-		return process.Path
+		return process.Path, true
 	}
 	if _, ok := file.Process[tp]; !ok {
 		process, err := s.GetProcess(ctx, driver, file, tp)
 		if err != nil {
 			gowk.Panic(constant.ERR_FILE_PROCESS, err)
 		}
-		return process.Path
+		return process.Path, true
 	}
 	n := 0
 	for {
@@ -200,10 +203,10 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 			if err != nil {
 				gowk.Panic(constant.ERR_FILE_PROCESS, err)
 			}
-			return process.Path
+			return process.Path, true
 		}
 		if file.Process[tp].Status != constant.PROCESS_STATUS_START {
-			return file.Process[tp].Path
+			return file.Process[tp].Path, true
 		}
 		time.Sleep(1e9)
 		file, err = fileModel.GetByKey(ctx, key)

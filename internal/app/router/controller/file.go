@@ -31,7 +31,11 @@ func (fc *FileController) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	var service service.FileService
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
-	url := service.GetRedirectUrl(ctx, key, tp)
+	url, isImg := service.GetRedirectUrl(ctx, key, tp)
+	if !isImg {
+		ctx.Redirect(http.StatusFound, fmt.Sprintf("https://p1.static.example.com/%s", url))
+		return
+	}
 	other := ctx.MustGet(constant.IMAGE_PROCESS_TYPE_OTHER)
 	if other != "" {
 		other = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, other)
