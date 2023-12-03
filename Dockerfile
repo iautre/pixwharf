@@ -24,6 +24,7 @@ RUN set -x \
 FROM scratch as production
 
 ENV GO_ENV=prod
+ENV GIN_MODE=release
 
 COPY --from=go-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=go-builder /app/server /

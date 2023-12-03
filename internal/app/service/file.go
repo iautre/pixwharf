@@ -388,7 +388,9 @@ func (s *syncProcess) run() {
 		process := <-s.Process
 		var fileService FileService
 		err := fileService.Process(process.Ctx, process.Driver, process.File, process.Process)
-		log.Error(process.Ctx, err.Error(), err)
+		if err != nil {
+			log.Error(process.Ctx, err.Error(), err)
+		}
 	}
 }
 func (s *syncProcess) Add(ctx context.Context, driver *model.Driver, fileModel *model.File, process *model.Process) {
