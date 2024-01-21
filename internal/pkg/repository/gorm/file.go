@@ -1,0 +1,65 @@
+package gorm
+
+import (
+	"context"
+
+	"github.com/iautre/gowk"
+	"github.com/iautre/imgcloud/internal/pkg/model"
+)
+
+type File struct {
+}
+
+func (r *File) Save(ctx context.Context, file *model.File) error {
+	//先保存文件，再保存 Process，再保存biz
+	processMap := file.Process
+	file.Key = file.GetKey()
+	tx := gowk.DB().Save(file)
+	if tx.Error != nil {
+		return tx.Error
+	}
+	if process, ok := processMap["webp"]; ok {
+		process.FileId = file.Id
+		process.Type = 1
+		tx = gowk.DB().Save(process)
+		if tx.Error != nil {
+			return tx.Error
+		}
+	}
+	if file.Used != nil && len(file.Used) > 0 {
+		for _, biz := range file.Used {
+			biz.FileId = file.Id
+			tx = gowk.DB().Save(biz)
+			if tx.Error != nil {
+				return tx.Error
+			}
+		}
+	}
+	return nil
+}
+func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
+	var m model.File
+	tx := gowk.DB().Where("key = ?", key).First(&m)
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	//查询Process
+	var processs []*model.Process
+	tx = gowk.DB().Where("file_id = ?", m.Id).Find(&processs)
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	m.Process = make(map[string]*model.Process)
+	if len(processs) > 0 {
+		for _, p := range processs {
+			m.Process[p.Name] = p
+		}
+	}
+	return &m, tx.Error
+}
+
+func (r *File) All(ctx context.Context) ([]*model.File, error) {
+	var res []*model.File
+	tx := gowk.DB().Find(&res)
+	return res, tx.Error
+}

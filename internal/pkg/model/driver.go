@@ -1,57 +1,53 @@
 package model
 
 import (
-	"context"
-	"errors"
-
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/conf"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/types"
-	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type Driver struct {
-	Id          primitive.ObjectID `json:"id" bson:"_id,omitempty"`
-	UserId      string             `json:"-" bson:"userId"`
-	Provider    string             `json:"provider" bson:"provider"`
-	Bucket      string             `json:"bucket" bson:"bucket"`
-	Region      string             `json:"region" bson:"region"`
-	Endpoint    string             `json:"endpoint" bson:"endpoint"`
-	STSEndpoint string             `json:"stsEndpoint" bson:"stsEndpoint"`
-	Key         string             `json:"key" bson:"key"`
-	Secret      string             `json:"secret" bson:"secret"`
-	Dir         string             `json:"dir" bson:"dir"`
-	Style       string             `json:"style" bson:"style"`
-	AssumeRole  *AssumeRole        `json:"assumeRole" bson:"assumeRole"`
-	Status      types.Status       `json:"status" bson:"status"`
-	Created     gowk.Time          `json:"created" bson:"created"`
-	Updated     gowk.Time          `json:"updated" bson:"updated"`
-}
-type AssumeRole struct {
-	DurationSeconds *int64 `json:"durationSeconds,omitempty"`
-	// ExternalId      *string `json:"externalId,omitempty"`
-	// Policy          *string `json:"policy,omitempty"`
-	RoleArn         *string `json:"roleArn,omitempty"`
-	RoleSessionName *string `json:"roleSessionName,omitempty"`
-	Dir             *string `json:"dir,omitempty"`
+	_id          primitive.ObjectID `json:"-" bson:"_id,omitempty" gorm:"-"`
+	Id           int64              `json:"id" bson:"-" gorm:"id"`
+	UserId       int64              `json:"-" bson:"userId" gorm:"user_id"`
+	Provider     string             `json:"provider" bson:"provider" gorm:"provider"`
+	Bucket       string             `json:"bucket" bson:"bucket" gorm:"bucket"`
+	Region       string             `json:"region" bson:"region" gorm:"region"`
+	Endpoint     string             `json:"endpoint" bson:"endpoint" gorm:"endpoint"`
+	STSEndpoint  string             `json:"stsEndpoint" bson:"stsEndpoint" gorm:"sts_endpoint"`
+	Key          string             `json:"key" bson:"key" gorm:"key"`
+	Secret       string             `json:"secret" bson:"secret" gorm:"secret"`
+	Dir          string             `json:"dir" bson:"dir" gorm:"dir"`
+	Style        string             `json:"style" bson:"style" gorm:"style"`
+	AssumeRoleId int64              `json:"-" bson:"-" gorm:"assume_role_id"`
+	AssumeRole   *AssumeRole        `json:"assumeRole" bson:"assumeRole" gorm:"-"`
+	Status       types.Status       `json:"status" bson:"status" gorm:"status"`
+	Created      *gowk.Time         `json:"created" bson:"created" gorm:"created"`
+	Updated      *gowk.Time         `json:"updated" bson:"updated" gorm:"updated"`
 }
 
-func (d *Driver) Database() string {
-	return conf.Mongo.Name
-}
-func (d *Driver) Table() string {
+func (d *Driver) TableName() string {
 	return "driver"
 }
-func (d *Driver) Collection() *mongo.Collection {
-	return gowk.DBs[*mongo.Client]().Database(d.Database()).Collection(d.Table())
+
+type AssumeRole struct {
+	Id              int64  `json:"id" bson:"-" gorm:"id"`
+	DurationSeconds *int64 `json:"durationSeconds,omitempty" gorm:"duration_seconds"`
+	// ExternalId      *string `json:"externalId,omitempty"`
+	// Policy          *string `json:"policy,omitempty"`
+	RoleArn         *string `json:"roleArn,omitempty" gorm:"role_arn"`
+	RoleSessionName *string `json:"roleSessionName,omitempty" gorm:"role_session_name"`
+	Dir             *string `json:"dir,omitempty" gorm:"dir"`
 }
 
-func NewDriver(userId, provider, bucket, endpoint, key, secret, style string) *Driver {
+func (d *AssumeRole) TableName() string {
+	return "driver_assume_role"
+}
+
+func NewDriver(userId int64, provider, bucket, endpoint, key, secret, style string) *Driver {
 	return &Driver{
-		Id:       primitive.NewObjectID(),
+		_id:      primitive.NewObjectID(),
 		UserId:   userId,
 		Provider: provider,
 		Bucket:   bucket,
@@ -63,26 +59,6 @@ func NewDriver(userId, provider, bucket, endpoint, key, secret, style string) *D
 		Created:  gowk.Now(),
 		Updated:  gowk.Now(),
 	}
-}
-
-func (d *Driver) Add(ctx context.Context) error {
-	//先检查有没有
-	cursor, err := d.Collection().Find(ctx, bson.M{"userId": d.UserId, "bucket": d.Bucket})
-	if err != nil {
-		return err
-	}
-	if cursor.Next(ctx) {
-		return errors.New("已存在")
-	}
-	//插入
-	_, err = d.Collection().InsertOne(ctx, d)
-	return err
-}
-
-func (d *Driver) GetById(ctx context.Context, id string) (*Driver, error) {
-	_id, _ := primitive.ObjectIDFromHex(id)
-	err := d.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(d)
-	return d, err
 }
 
 type STS struct {

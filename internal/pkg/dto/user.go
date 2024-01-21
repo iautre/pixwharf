@@ -13,6 +13,6 @@ type LoginParams struct {
 
 type LoginRes struct {
 	Token    string `json:"token"`
-	UserId   string `json:"userId"`
+	UserId   int64  `json:"userId"`
 	Nickname string `json:"nickname"`
 }

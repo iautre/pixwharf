@@ -8,7 +8,6 @@ import (
 	_ "image/png"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/log"
@@ -17,6 +16,7 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/filesystem"
 	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver"
 	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/iautre/imgcloud/internal/pkg/repository"
 	_ "golang.org/x/image/bmp"
 )
 
@@ -49,8 +49,8 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
 	fileModel := model.NewFile(
 		app.UserId,
-		app.Id.Hex(),
-		driver.Id.Hex(),
+		app.Id,
+		driver.Id,
 		filepath.Join(driver.Dir, app.Dir),
 		dto.Name,
 		dto.Size,
@@ -66,7 +66,8 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 	// }
 	// fileModel.Size = info.Size
 	//入库
-	if err := fileModel.Add(ctx); err != nil {
+	repository := repository.NewFileRepository()
+	if err := repository.Save(ctx, fileModel); err != nil {
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 
@@ -155,66 +156,37 @@ func (s *FileService) Process(ctx context.Context, driver *model.Driver, fileMod
 
 // 获取文件信息
 func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
-	fileModel := &model.File{}
-	file, err := fileModel.GetByKey(ctx, key)
+	repository := repository.NewFileRepository()
+	file, err := repository.GetByKey(ctx, key)
 	if err != nil {
 		gowk.Panic(gowk.ERR_DBERR, err)
 	}
 	return file
 }
 
-// 获取文件信息
+// 重定向
 func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool) {
-	var fileModel model.File
-	file, err := fileModel.GetByKey(ctx, key)
+	frepository := repository.NewFileRepository()
+	file, err := frepository.GetByKey(ctx, key)
 	if err != nil {
 		gowk.Panic(gowk.ERR_DBERR, err)
 	}
 	if strings.ToLower(file.Ext) == ".mp4" {
 		return file.Path, false
 	}
-	var driverModel model.Driver
-	driver, err := driverModel.GetById(ctx, file.DriverId)
-	if err != nil {
-		gowk.Panic(gowk.ERR_DBERR, err)
+	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
+		return file.Path, true
 	}
-	if file.Process == nil {
-		process, err := s.GetProcess(ctx, driver, file, tp)
-		if err != nil {
-			gowk.Panic(constant.ERR_FILE_PROCESS, err)
-		}
+	//如果没有压缩，直接返回原图片路径
+	if file.Process == nil && len(file.Process) == 0 {
+		return file.Path, true
+	}
+	//有匹配的图片，压缩图片
+	if process, ok := file.Process[tp]; ok {
 		return process.Path, true
 	}
-	if _, ok := file.Process[tp]; !ok {
-		process, err := s.GetProcess(ctx, driver, file, tp)
-		if err != nil {
-			gowk.Panic(constant.ERR_FILE_PROCESS, err)
-		}
-		return process.Path, true
-	}
-	n := 0
-	for {
-		n = n + 1
-		if n == 10 {
-			gowk.Panic(constant.ERR_FILE_PROCESS)
-		}
-		if file.Process[tp].Status == constant.PROCESS_STATUS_FAIL {
-			process, err := s.GetProcess(ctx, driver, file, tp)
-			if err != nil {
-				gowk.Panic(constant.ERR_FILE_PROCESS, err)
-			}
-			return process.Path, true
-		}
-		if file.Process[tp].Status != constant.PROCESS_STATUS_START {
-			return file.Process[tp].Path, true
-		}
-		time.Sleep(1e9)
-		file, err = fileModel.GetByKey(ctx, key)
-		if err != nil {
-			gowk.Panic(gowk.ERR_DBERR, err)
-		}
-	}
-	// return file.Process[tp].Path
+	//返回原图
+	return file.Path, true
 }
 
 // 删除

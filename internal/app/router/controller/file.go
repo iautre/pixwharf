@@ -11,7 +11,7 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 )
 
-var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
+// var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
 
 type FileRes struct {
 	Key    string `json:"key"`

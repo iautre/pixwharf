@@ -35,7 +35,7 @@ func CheckUserAppMiddleware() gin.HandlerFunc {
 		user := ctx.MustGet(constant.CONTEXT_USER_KEY).(*model.User)
 		//获取用户默认应用
 		var appService service.AppService
-		app := appService.GetUserDefault(ctx, user.Id.Hex())
+		app := appService.GetUserDefault(ctx, user.Id)
 		//存放应用信息
 		ctx.Set(constant.CONTEXT_APP_KEY, app)
 		ctx.Next()

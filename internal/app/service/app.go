@@ -6,6 +6,7 @@ import (
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/iautre/imgcloud/internal/pkg/repository"
 	"github.com/iautre/imgcloud/internal/pkg/types"
 )
 
@@ -15,8 +16,9 @@ type AppService struct {
 // 创建应用
 func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) *model.App {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
-	app := model.NewApp(user.Id.Hex(), params.Name, params.Dir, params.Description)
-	err := app.Add(ctx)
+	app := model.NewApp(user.Id, params.Name, params.Dir, params.Description)
+	repository := repository.NewAppRepository()
+	err := repository.Save(ctx, app)
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)
 	}
@@ -29,25 +31,25 @@ func (a *AppService) UpdateStatus(ctx context.Context, appId string, status type
 }
 
 func (as *AppService) GetByKey(ctx context.Context, key string) *model.App {
-	m := &model.App{}
-	app, err := m.GetByKey(ctx, key)
+	repository := repository.NewAppRepository()
+	app, err := repository.GetByKey(ctx, key)
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)
 	}
 	return app
 }
 
-func (as *AppService) GetByUserId(ctx context.Context, userId string) []*model.App {
-	m := &model.App{}
-	apps, err := m.GetByUserId(ctx, userId)
+func (as *AppService) GetByUserId(ctx context.Context, userId int64) []*model.App {
+	repository := repository.NewAppRepository()
+	apps, err := repository.GetByUserId(ctx, userId)
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)
 	}
 	return apps
 }
-func (as *AppService) GetUserDefault(ctx context.Context, userId string) *model.App {
-	m := &model.App{}
-	app, err := m.GetUserDefault(ctx, userId)
+func (as *AppService) GetUserDefault(ctx context.Context, userId int64) *model.App {
+	repository := repository.NewAppRepository()
+	app, err := repository.GetUserDefault(ctx, userId)
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)
 	}
