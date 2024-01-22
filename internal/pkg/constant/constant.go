@@ -33,13 +33,19 @@ const (
 
 var PROCESS_TYPE = map[string]string{
 	"0": DEFAULT_IMAGE_PROCESS_TYPE,
-	"1": "webp",
+	"1": "image/webp",
+	// "2": "qhd",
+	// "3": "uhd",
+}
+var PROCESS_TYPE_STYLE = map[string]string{
+	"1": "image/format,webp",
 	// "2": "qhd",
 	// "3": "uhd",
 }
 
 const (
-	PROCESS_STATUS_START string = "start"
-	PROCESS_STATUS_FAIL  string = "fail"
-	PROCESS_STATUS_OK    string = "ok"
+	PROCESS_STATUS_START   string = "start"
+	PROCESS_STATUS_RESTART string = "restart"
+	PROCESS_STATUS_FAIL    string = "fail"
+	PROCESS_STATUS_OK      string = "success"
 )

@@ -75,8 +75,8 @@ func (fc *FileController) List(ctx *gin.Context) {}
 
 // 删除
 func (fc *FileController) Delete(ctx *gin.Context) {
-	var service service.FileService
-	service.Delete(ctx, ctx.Param(constant.FILE_KEY))
+	// var service service.FileService
+	// service.Delete(ctx, ctx.Param(constant.FILE_KEY))
 	gowk.Success(ctx, nil)
 }
 
@@ -100,13 +100,12 @@ func (fc *FileController) Delete(ctx *gin.Context) {
 // 	gowk.Response().Success(c, fileRes)
 // }
 
-// // 预览
-//
-//	func (fc *FileController) Preview(ctx *gin.Context) {
-//		key := ctx.Param(constant.FILE_KEY)
-//		tp := ctx.GetString(constant.IMAGE_PROCESS_TYPE)
-//		var service service.FileService
-//		size, mime, body := service.Get(ctx, key, tp)
-//		defer body.Close()
-//		ctx.DataFromReader(200, size, mime, body, nil)
-//	}
+// 预览文件
+func (fc *FileController) Preview(ctx *gin.Context) {
+	key := ctx.Param(constant.FILE_KEY)
+	tp := ctx.GetString(constant.IMAGE_PROCESS_TYPE)
+	var service service.FileService
+	size, mime, body := service.Get(ctx, key, tp)
+	defer body.Close()
+	ctx.DataFromReader(200, size, mime, body, nil)
+}

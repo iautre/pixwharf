@@ -20,7 +20,7 @@ func (r *File) Save(ctx context.Context, file *model.File) error {
 	}
 	if process, ok := processMap["webp"]; ok {
 		process.FileId = file.Id
-		process.Type = 1
+		process.Type = "1"
 		tx = gowk.DB().Save(process)
 		if tx.Error != nil {
 			return tx.Error
@@ -52,7 +52,28 @@ func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
 	m.Process = make(map[string]*model.Process)
 	if len(processs) > 0 {
 		for _, p := range processs {
-			m.Process[p.Name] = p
+			m.Process[p.Type] = p
+		}
+	}
+	return &m, tx.Error
+}
+
+func (r *File) GetById(ctx context.Context, id int64) (*model.File, error) {
+	var m model.File
+	tx := gowk.DB().First(&m, id)
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	//查询Process
+	var processs []*model.Process
+	tx = gowk.DB().Where("file_id = ?", m.Id).Find(&processs)
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	m.Process = make(map[string]*model.Process)
+	if len(processs) > 0 {
+		for _, p := range processs {
+			m.Process[p.Type] = p
 		}
 	}
 	return &m, tx.Error
@@ -62,4 +83,8 @@ func (r *File) All(ctx context.Context) ([]*model.File, error) {
 	var res []*model.File
 	tx := gowk.DB().Find(&res)
 	return res, tx.Error
+}
+
+func (r *File) Process(ctx context.Context, process *model.Process) error {
+	return gowk.DB().Save(process).Error
 }

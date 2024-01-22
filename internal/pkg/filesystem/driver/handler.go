@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"io"
 
 	"github.com/iautre/imgcloud/internal/pkg/model"
 )
@@ -20,4 +21,6 @@ type Handler interface {
 	Move(ctx context.Context, source, target string) error
 	//获取临时授权
 	GetSTS(ctx context.Context) (*model.STS, error)
+	//获取临时授权
+	Get(ctx context.Context, path string) (io.ReadCloser, error)
 }

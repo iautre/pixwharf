@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"io"
 	"strconv"
 
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
@@ -60,9 +61,8 @@ func (handler *Driver) Process(ctx context.Context, style, source, target string
 		return nil, err
 	}
 	return &model.Process{
-		Style: style,
-		Size:  int64(result.FileSize),
-		Path:  target,
+		Size: int64(result.FileSize),
+		Path: target,
 	}, nil
 }
 
@@ -104,4 +104,7 @@ func (handler *Driver) Move(ctx context.Context, source, target string) error {
 	}
 	err := handler.bucket.DeleteObject(source)
 	return err
+}
+func (handler *Driver) Get(ctx context.Context, path string) (io.ReadCloser, error) {
+	return handler.bucket.GetObject(path)
 }

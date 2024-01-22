@@ -1,16 +1,13 @@
 package model
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
-	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type File struct {
@@ -24,9 +21,10 @@ type File struct {
 	Dir       string              `json:"dir" bson:"dir" gorm:"dir"`
 	Width     int                 `json:"width" bson:"width" gorm:"width"`
 	Height    int                 `json:"height" bson:"height" gorm:"height"`
+	MD5       string              `json:"md5" bson:"md5" gorm:"md5"`
 	Sha256    string              `json:"sha256" bson:"sha256" gorm:"sha256"`
 	Size      int64               `json:"size" bson:"size" gorm:"size"`
-	Process   map[string]*Process `json:"process" bson:"process" gorm:"-"`
+	Process   map[string]*Process `json:"process" bson:"process" gorm:"-"` // type:Process
 	UserId1   string              `json:"-" bson:"userId" gorm:"user_id1"`
 	AppId1    string              `json:"-" bson:"appId" gorm:"app_id1"`
 	DriverId1 string              `json:"-" bson:"driverId" gorm:"driver_id1"`
@@ -57,11 +55,10 @@ func (f *Biz) TableName() string {
 type Process struct {
 	Id     int64  `json:"-" bson:"-" gorm:"id"`
 	FileId int64  `json:"-" bson:"-" gorm:"file_id"`
-	Type   uint   `json:"type" bson:"-" gorm:"type"`
+	Type   string `json:"type" bson:"-" gorm:"type"`
 	Size   int64  `json:"size" bson:"size" gorm:"size"`
 	Path   string `json:"path" bson:"path" gorm:"path"`
-	Style  string `json:"style" bson:"style" gorm:"style"`
-	Name   string `json:"name" bson:"name" gorm:"name"`
+	Mime   string `json:"mime" bson:"mime" gorm:"mime"`
 	Status string `json:"status" bson:"status" gorm:"status"`
 }
 
@@ -69,28 +66,32 @@ func (f *Process) TableName() string {
 	return "file_process"
 }
 
+type ProcessType struct {
+	Type string `json:"type" bson:"type" gorm:"type"`
+	Name string `json:"name" bson:"name" gorm:"name"`
+	Mime string `json:"mime" bson:"mime" gorm:"mime"`
+}
+
 type FileInfo struct {
 	Size int64  `json:"size" bson:"size"`
 	Mime string `json:"mime" bson:"mime"`
 }
 
-func NewFile(userId, appId, driverId int64, dir, fileName string, size int64, bizName, bizKey string) *File {
+func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, size int64, bizName, bizKey string) *File {
 	created := gowk.Now()
-	_id := primitive.NewObjectID()
-	key := _id.Hex()
 	name := string(fileName)
 	ext := strings.ToLower(filepath.Ext(name))
 	path := filepath.Join(dir, created.Format("2006"), created.Format("01"))
 	return &File{
-		Mid:      _id,
 		Ext:      ext,
 		Name:     fileName,
 		Dir:      dir,
-		Path:     fmt.Sprintf("%s/%s%s", path, key, ext),
+		Path:     fmt.Sprintf("%s/%s%s", path, md5, ext),
 		Size:     size,
 		UserId:   userId,
 		AppId:    appId,
 		DriverId: driverId,
+		MD5:      md5,
 		Created:  created,
 		Process:  make(map[string]*Process),
 		Used:     []*Biz{{Name: bizName, Key: bizKey}},
@@ -103,45 +104,4 @@ func (f *File) Database() string {
 
 func (f *File) GetKey() string {
 	return f.Mid.Hex()
-}
-
-func (f *File) AddProcess(ctx context.Context, process *Process) error {
-	_id := f.Id
-	update := bson.M{"$set": bson.M{fmt.Sprintf("process.%v", process.Name): process}}
-	_, err := f.Collection().UpdateByID(ctx, _id, update)
-	return err
-}
-func (f *File) UpdateProcess(ctx context.Context, process *Process) error {
-	_id := f.Id
-	update := bson.M{
-		"$set": bson.M{
-			fmt.Sprintf("process.%v.size", process.Name):   process.Size,
-			fmt.Sprintf("process.%v.status", process.Name): process.Status,
-		},
-	}
-	_, err := f.Collection().UpdateByID(ctx, _id, update)
-	return err
-}
-func (f *File) StartProcess(ctx context.Context, process *Process) error {
-	// _id, err := primitive.ObjectIDFromHex(f.Key)
-	// if err != nil {
-	// 	return err
-	// }
-	_id := f.Id
-	update := bson.M{"$set": bson.M{fmt.Sprintf("process.%v", process.Name): process}}
-	_, err := f.Collection().UpdateByID(ctx, _id, update)
-	return err
-}
-func (f *File) Delete(ctx context.Context, key string) error {
-	_id, err := primitive.ObjectIDFromHex(key)
-	if err != nil {
-		return err
-	}
-	update := bson.M{"$set": bson.M{"deleted": gowk.Now().Format(gowk.TimeFormart)}}
-	_, err = f.Collection().UpdateByID(ctx, _id, update)
-	return err
-}
-
-func (f *File) Collection() *mongo.Collection {
-	return gowk.DBs[*mongo.Client]().Database(f.Database()).Collection(f.TableName())
 }
