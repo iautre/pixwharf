@@ -10,7 +10,7 @@ import (
 type User struct{}
 
 func (r *User) Save(ctx context.Context, m *model.User) error {
-	return nil
+	return gowk.DB().Save(m).Error
 
 }
 func (r *User) GetByKey(ctx context.Context, key string) (*model.User, error) {
@@ -34,6 +34,6 @@ func (r *User) GetByPhone(ctx context.Context, phone string) (*model.User, error
 	return &d, tx.Error
 }
 func (r *User) UpdateToken(ctx context.Context, userId int64, token string) error {
-	tx := gowk.DB().Where("id = ?", userId).Update("token = ?", token)
+	tx := gowk.DB().Model(&model.User{}).Where("id = ?", userId).Updates(map[string]interface{}{"token": token, "last_login": gowk.Now()})
 	return tx.Error
 }

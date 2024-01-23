@@ -1,6 +1,8 @@
 package constant
 
-import "github.com/iautre/imgcloud/internal/pkg/types"
+import (
+	"github.com/iautre/imgcloud/internal/pkg/types"
+)
 
 const (
 	DISABLE types.Status = iota //停用
@@ -31,17 +33,23 @@ const (
 	DEFAULT_IMAGE_PROCESS_TYPE = "0" //图片默认压缩类型
 )
 
-var PROCESS_TYPE = map[string]string{
-	"0": DEFAULT_IMAGE_PROCESS_TYPE,
-	"1": "image/webp",
-	// "2": "qhd",
-	// "3": "uhd",
-}
-var PROCESS_TYPE_STYLE = map[string]string{
-	"1": "image/format,webp",
-	// "2": "qhd",
-	// "3": "uhd",
-}
+//	var PROCESS_TYPE = func(tp string) (ok bool, name string, mime string, ext string) {
+//		switch tp {
+//		case "0":
+//			ok = true
+//		case "1":
+//			ok, name, mime, ext = true, "webp", "image/webp", ".webp"
+//		default:
+//			ok = false
+//		}
+//		return
+//	}
+//
+//	var PROCESS_TYPE = map[string]*model.ProcessType{
+//		"0": nil,
+//		"1": &model.ProcessType{Type: "1", Name: "webp", Mime: "image/webp", Ext: ".webp"},
+//	}
+var PROCESS_TYPE = map[string]string{"0": "", "1": ""}
 
 const (
 	PROCESS_STATUS_START   string = "start"

@@ -7,34 +7,30 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/gowk/conf"
-	"go.mongodb.org/mongo-driver/bson/primitive"
+	"github.com/iautre/imgcloud/internal/pkg/constant"
 )
 
 type File struct {
-	Mid       primitive.ObjectID  `json:"-" bson:"_id,omitempty" gorm:"-"`
-	Id        int64               `json:"id" bson:"-" gorm:"id"`
-	Key       string              `json:"key,omitempty" bson:"-" gorm:"key"`
-	Mime      string              `json:"mime" bson:"mime" gorm:"mime"`
-	Name      string              `json:"name" bson:"name" gorm:"name"`
-	Ext       string              `json:"ext" bson:"ext" gorm:"ext"`
-	Path      string              `json:"path" bson:"path" gorm:"path"`
-	Dir       string              `json:"dir" bson:"dir" gorm:"dir"`
-	Width     int                 `json:"width" bson:"width" gorm:"width"`
-	Height    int                 `json:"height" bson:"height" gorm:"height"`
-	MD5       string              `json:"md5" bson:"md5" gorm:"md5"`
-	Sha256    string              `json:"sha256" bson:"sha256" gorm:"sha256"`
-	Size      int64               `json:"size" bson:"size" gorm:"size"`
-	Process   map[string]*Process `json:"process" bson:"process" gorm:"-"` // type:Process
-	UserId1   string              `json:"-" bson:"userId" gorm:"user_id1"`
-	AppId1    string              `json:"-" bson:"appId" gorm:"app_id1"`
-	DriverId1 string              `json:"-" bson:"driverId" gorm:"driver_id1"`
-	UserId    int64               `json:"userId" bson:"-" gorm:"user_id"`
-	AppId     int64               `json:"appId" bson:"-" gorm:"app_id"`
-	DriverId  int64               `json:"driverId" bson:"-" gorm:"driver_id"`
-	Used      []*Biz              `json:"used" bson:"used" gorm:"-"`
-	Created   *gowk.Time          `json:"created" bson:"created" gorm:"created"`
-	Deleted   *gowk.Time          `json:"deleted" bson:"deleted" gorm:"deleted"`
-	Remark    string              `json:"remark" bson:"remark" gorm:"remark"`
+	Id       int64               `json:"id"`
+	Key      string              `json:"key,omitempty"`
+	Mime     string              `json:"mime"`
+	Name     string              `json:"name" `
+	Ext      string              `json:"ext"`
+	Path     string              `json:"path"`
+	Dir      string              `json:"dir"`
+	Width    int                 `json:"width"`
+	Height   int                 `json:"height"`
+	Md5      string              `json:"md5" `
+	Sha256   string              `json:"sha256"`
+	Size     int64               `json:"size"`
+	Process  map[string]*Process `json:"process" gorm:"-"` // type:Process
+	UserId   int64               `json:"userId"`
+	AppId    int64               `json:"appId"`
+	DriverId int64               `json:"driverId"`
+	Used     []*Biz              `json:"used" gorm:"-"`
+	Created  *gowk.Time          `json:"created"`
+	Deleted  *gowk.Time          `json:"deleted"`
+	Remark   string              `json:"remark"`
 }
 
 func (f *File) TableName() string {
@@ -42,10 +38,10 @@ func (f *File) TableName() string {
 }
 
 type Biz struct {
-	Id     int64  `json:"-" bson:"-" gorm:"id"`
-	FileId int64  `json:"-" bson:"-" gorm:"file_id"`
-	Name   string `json:"bizName" bson:"name" gorm:"name"`
-	Key    string `json:"bizKey" bson:"key" gorm:"key"`
+	Id     int64  `json:"-"`
+	FileId int64  `json:"-"`
+	Name   string `json:"bizName"`
+	Key    string `json:"bizKey"`
 }
 
 func (f *Biz) TableName() string {
@@ -53,45 +49,74 @@ func (f *Biz) TableName() string {
 }
 
 type Process struct {
-	Id     int64  `json:"-" bson:"-" gorm:"id"`
-	FileId int64  `json:"-" bson:"-" gorm:"file_id"`
-	Type   string `json:"type" bson:"-" gorm:"type"`
-	Size   int64  `json:"size" bson:"size" gorm:"size"`
-	Path   string `json:"path" bson:"path" gorm:"path"`
-	Mime   string `json:"mime" bson:"mime" gorm:"mime"`
-	Status string `json:"status" bson:"status" gorm:"status"`
+	Id      int64      `json:"-"`
+	FileId  int64      `json:"-" `
+	Type    string     `json:"type"`
+	Size    int64      `json:"size"`
+	Name    string     `json:"name"`
+	Path    string     `json:"path"`
+	Mime    string     `json:"mime"`
+	Status  string     `json:"status"`
+	Created *gowk.Time `json:"created"`
+	Updated *gowk.Time `json:"updated"`
 }
 
 func (f *Process) TableName() string {
 	return "file_process"
 }
 
+func NewProcess(processType string, file *File) *Process {
+	pt := allProcessTypes[processType]
+	target := strings.TrimSuffix(strings.TrimPrefix(file.Path, file.Dir), file.Ext)
+	target = fmt.Sprintf("%s%s", target, pt.Ext)
+	target = filepath.Join(pt.Name, target)
+	return &Process{
+		FileId:  file.Id,
+		Path:    target,
+		Name:    pt.Name,
+		Mime:    pt.Mime,
+		Status:  constant.PROCESS_STATUS_START,
+		Created: gowk.Now(),
+		Updated: gowk.Now(),
+	}
+
+}
+
 type ProcessType struct {
-	Type string `json:"type" bson:"type" gorm:"type"`
-	Name string `json:"name" bson:"name" gorm:"name"`
-	Mime string `json:"mime" bson:"mime" gorm:"mime"`
+	Type string `json:"type"`
+	Name string `json:"name"`
+	Mime string `json:"mime"`
+	Ext  string
+}
+
+var allProcessTypes = map[string]*ProcessType{
+	"1": {Type: "1", Name: "webp", Mime: "image/webp", Ext: ".webp"},
 }
 
 type FileInfo struct {
-	Size int64  `json:"size" bson:"size"`
-	Mime string `json:"mime" bson:"mime"`
+	Size int64  `json:"size"`
+	Mime string `json:"mime"`
+	Md5  string `json:"md5"`
 }
 
-func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, size int64, bizName, bizKey string) *File {
+func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, mime string, size int64, bizName, bizKey string) *File {
+	//文件保存路径不包括驱动和应用的路径
 	created := gowk.Now()
 	name := string(fileName)
 	ext := strings.ToLower(filepath.Ext(name))
 	path := filepath.Join(dir, created.Format("2006"), created.Format("01"))
 	return &File{
 		Ext:      ext,
+		Key:      md5,
 		Name:     fileName,
 		Dir:      dir,
 		Path:     fmt.Sprintf("%s/%s%s", path, md5, ext),
+		Mime:     mime,
 		Size:     size,
 		UserId:   userId,
 		AppId:    appId,
 		DriverId: driverId,
-		MD5:      md5,
+		Md5:      md5,
 		Created:  created,
 		Process:  make(map[string]*Process),
 		Used:     []*Biz{{Name: bizName, Key: bizKey}},
@@ -103,5 +128,5 @@ func (f *File) Database() string {
 }
 
 func (f *File) GetKey() string {
-	return f.Mid.Hex()
+	return f.Key
 }

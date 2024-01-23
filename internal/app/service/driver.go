@@ -14,7 +14,7 @@ type DriverService struct{}
 
 func (s *DriverService) CreateDriver(ctx context.Context, params *dto.AddDriverParams) *model.Driver {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
-	driver := model.NewDriver(user.Id, params.Provider, params.Bucket, params.Endpoint, params.Key, params.Secret, params.Style)
+	driver := model.NewDriver(user.Id, params.Provider, params.Bucket, params.Endpoint, params.Key, params.Secret, params.Style, params.DurationSeconds, params.RoleArn, params.RoleSessionName)
 	repository := repository.NewDriverRepository()
 	err := repository.Save(ctx, driver)
 	if err != nil {

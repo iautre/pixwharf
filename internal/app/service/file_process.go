@@ -2,9 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
-	"path/filepath"
-	"strings"
 
 	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
@@ -33,11 +30,13 @@ func (s *syncProcess) run() {
 	s.processData = make(chan *processData, 20)
 	for {
 		process := <-s.processData
-		var processService ProcessService
-		err := processService.Process(process.Ctx, process.FileId, process.ProcessType, process.Reset)
-		if err != nil {
-			log.Error(process.Ctx, err.Error(), err)
-		}
+		go func() {
+			var processService ProcessService
+			err := processService.Process(process.Ctx, process.FileId, process.ProcessType, process.Reset)
+			if err != nil {
+				log.Error(process.Ctx, err.Error(), err)
+			}
+		}()
 	}
 }
 func (s *syncProcess) Add(ctx context.Context, fileId int64, processType string, reset bool) {
@@ -57,20 +56,15 @@ func (s *ProcessService) Process(ctx context.Context, fileId int64, processType 
 	//判断
 	fileRepository := repository.NewFileRepository()
 	file, err := fileRepository.GetById(ctx, fileId)
+	if err != nil {
+		return err
+	}
 	process, has := file.Process[processType]
 	if has && !reset {
 		return nil
 	}
 	if !has {
-		target := strings.TrimSuffix(strings.TrimPrefix(file.Path, file.Dir), file.Ext)
-		target = fmt.Sprintf("%s%s", target, ".webp")
-		target = filepath.Join(file.Dir, processType, target)
-		process = &model.Process{
-			FileId: fileId,
-			Path:   target,
-			Mime:   constant.PROCESS_TYPE[processType],
-			Status: constant.PROCESS_STATUS_START,
-		}
+		process = model.NewProcess(processType, file)
 	}
 	if reset {
 		process.Status = constant.PROCESS_STATUS_RESTART
@@ -79,10 +73,7 @@ func (s *ProcessService) Process(ctx context.Context, fileId int64, processType 
 	var fileService FileService
 	//标记
 	fs, driver := fileService.GetFileSystemById(ctx, file.DriverId)
-	target := strings.TrimSuffix(strings.TrimPrefix(file.Path, file.Dir), file.Ext)
-	target = fmt.Sprintf("%s%s", target, ".webp")
-	target = filepath.Join(file.Dir, processType, target)
-	processRes, err := fs.Process(ctx, driver.Style, file.Path, target)
+	processRes, err := fs.Process(ctx, file.Path, process.Path, driver.Style)
 	if err != nil {
 		process.Size = 0
 		process.Status = constant.PROCESS_STATUS_FAIL

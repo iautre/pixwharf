@@ -14,11 +14,11 @@ import (
 // var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
 
 type FileRes struct {
-	Key    string `json:"key"`
-	Url    string `json:"url"`
-	Name   string `json:"name"`
-	Size   int64  `json:"size"`
-	Sha256 string `json:"sha256"`
+	Key  string `json:"key"`
+	Url  string `json:"url"`
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	Md5  string `json:"md5"`
 }
 
 type FileController struct {
@@ -62,11 +62,11 @@ func (fc *FileController) Save(ctx *gin.Context) {
 	var service service.FileService
 	file := service.Save(ctx, &dto)
 	fileRes := &FileRes{
-		Url:    fmt.Sprintf("https://p1.example.net/%s/1", file.GetKey()),
-		Name:   string(file.Name),
-		Size:   file.Size,
-		Key:    file.GetKey(),
-		Sha256: file.Sha256,
+		Url:  fmt.Sprintf("https://p1.example.net/%s/1", file.GetKey()),
+		Name: string(file.Name),
+		Size: file.Size,
+		Key:  file.GetKey(),
+		Md5:  file.Md5,
 	}
 	gowk.Success(ctx, fileRes)
 }
@@ -80,7 +80,7 @@ func (fc *FileController) Delete(ctx *gin.Context) {
 	gowk.Success(ctx, nil)
 }
 
-// // 上传
+// // // 上传
 // func (fc *FileController) Upload(c *gin.Context) {
 // 	var service service.FileService
 // 	c.ShouldBind(&service)
@@ -91,13 +91,13 @@ func (fc *FileController) Delete(ctx *gin.Context) {
 // 	defer f.Close()
 // 	res := service.Upload(c, f, fh)
 // 	fileRes := &FileRes{
-// 		Url:    fmt.Sprintf("https://p1.example.net/%s/1", res.GetKey()),
-// 		Name:   string(res.Name),
-// 		Size:   res.Size,
-// 		Key:    res.GetKey(),
-// 		Sha256: res.Sha256,
+// 		Url:  fmt.Sprintf("https://p1.example.net/%s/1", res.GetKey()),
+// 		Name: string(res.Name),
+// 		Size: res.Size,
+// 		Key:  res.GetKey(),
+// 		Md5:  res.Md5,
 // 	}
-// 	gowk.Response().Success(c, fileRes)
+// 	gowk.Success(c, fileRes)
 // }
 
 // 预览文件

@@ -6,7 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 	"github.com/iautre/imgcloud/internal/pkg/model"
 	"github.com/iautre/imgcloud/internal/pkg/repository"
@@ -63,15 +62,15 @@ func (u *UserService) Register(ctx *gin.Context, params *dto.RegisterParams) *mo
 	if err != nil {
 		gowk.Panic(gowk.ERR, err)
 	}
-	//创建默认应用
-	ctx.Set(CONTEXT_USER_KEY, user)
-	appParams := &dto.AddAppParams{
-		Name:        constant.DEFAULT_APP_NAME,
-		Description: "默认",
-	}
-	var appService AppService
-	app := appService.CreateApp(ctx, appParams)
-	user.Apps = []*model.App{app}
+	// //创建默认应用
+	// ctx.Set(CONTEXT_USER_KEY, user)
+	// appParams := &dto.AddAppParams{
+	// 	Name:        constant.DEFAULT_APP_NAME,
+	// 	Description: "默认",
+	// }
+	// var appService AppService
+	// app := appService.CreateApp(ctx, appParams)
+	// user.Apps = []*model.App{app}
 	//返回token
 	return user
 }

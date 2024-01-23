@@ -54,7 +54,7 @@ func (handler *Driver) Delete(ctx context.Context, files []string) error {
 func (handler *Driver) Exist(ctx context.Context, path string) (bool, error) {
 	return false, nil
 }
-func (handler *Driver) Process(ctx context.Context, style, source, target string) (*model.Process, error) {
+func (handler *Driver) Process(ctx context.Context, source, target, style string) (*model.Process, error) {
 	process := fmt.Sprintf("%s|sys/saveas,o_%v,b_%v", style, base64.URLEncoding.EncodeToString([]byte(target)), base64.URLEncoding.EncodeToString([]byte(handler.bucket.BucketName)))
 	result, err := handler.bucket.ProcessObject(source, process)
 	if err != nil {

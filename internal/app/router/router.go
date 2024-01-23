@@ -45,7 +45,7 @@ func Routers() *gin.Engine {
 	)
 	//注册和登录无需校验
 	router.POST("/api/login", userController.Login)
-	router.POST("/api/register", userController.Register)
+	// router.POST("/api/register", userController.Register)
 	//文件访问
 	// router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileController.Preview)
 	router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileController.Redirect)

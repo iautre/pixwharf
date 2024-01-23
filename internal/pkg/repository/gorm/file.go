@@ -86,5 +86,6 @@ func (r *File) All(ctx context.Context) ([]*model.File, error) {
 }
 
 func (r *File) Process(ctx context.Context, process *model.Process) error {
+	process.Updated = gowk.Now()
 	return gowk.DB().Save(process).Error
 }

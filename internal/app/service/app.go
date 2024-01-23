@@ -16,7 +16,7 @@ type AppService struct {
 // 创建应用
 func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) *model.App {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
-	app := model.NewApp(user.Id, params.Name, params.Dir, params.Description)
+	app := model.NewApp(user.Id, params.DriverId, params.Name, params.Dir, params.Description, false)
 	repository := repository.NewAppRepository()
 	err := repository.Save(ctx, app)
 	if err != nil {

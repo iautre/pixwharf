@@ -12,7 +12,7 @@ type Handler interface {
 	// 删除一个或多个给定路径的文件，返回删除失败的文件路径列表及错误
 	Delete(ctx context.Context, files []string) error
 	//处理图片
-	Process(ctx context.Context, style, source, target string) (*model.Process, error)
+	Process(ctx context.Context, source, target, style string) (*model.Process, error)
 	//判断是否存在
 	Exist(ctx context.Context, path string) (bool, error)
 	//获取文件信息

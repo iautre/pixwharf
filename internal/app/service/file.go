@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/md5"
-	"fmt"
+	"encoding/hex"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -51,15 +51,16 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
 	fs := s.GetFileSystem(driver)
-	md5, _ := s.Hash(ctx, fs, dto.Path)
+	fi := s.GetFileInfo(ctx, fs, dto.Path)
 	fileModel := model.NewFile(
 		app.UserId,
 		app.Id,
 		driver.Id,
 		filepath.Join(driver.Dir, app.Dir),
 		dto.Name,
-		md5,
-		dto.Size,
+		fi.Md5,
+		fi.Mime,
+		fi.Size,
 		dto.BizName,
 		dto.BizKey)
 	//移动文件
@@ -129,7 +130,12 @@ func (s *FileService) GetFileSystemById(ctx context.Context, driverId int64) (dr
 	return s.GetFileSystem(driver), driver
 }
 
-func (s *FileService) Hash(ctx context.Context, fs driver.Handler, path string) (string, string) {
+// return md5, mime
+func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path string) *model.FileInfo {
+	fi, err := fs.GetFileInfo(ctx, path)
+	if err != nil {
+		gowk.Panic(gowk.NewError(err.Error()), err)
+	}
 	fileBody, err := fs.Get(ctx, path)
 	if err != nil {
 		gowk.Panic(gowk.NewError(err.Error()), err)
@@ -138,36 +144,34 @@ func (s *FileService) Hash(ctx context.Context, fs driver.Handler, path string) 
 	r := bufio.NewReader(fileBody)
 	h := md5.New()
 	io.Copy(h, r)
-	return fmt.Sprintf("%x", h.Sum(nil)), ""
+	return &model.FileInfo{
+		Mime: fi.Mime,
+		Md5:  hex.EncodeToString(h.Sum(nil)),
+		Size: fi.Size,
+	}
 }
 
-// // 上传附件
+// // // 上传附件
 // func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multipart.FileHeader) *model.File {
 // 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
 // 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
 // 	fileMime := head.Header.Get("Content-Type")
-// 	fileModel := model.NewFile(app.UserId, app.Id.Hex(), driver.Id.Hex(), driver.Dir, head.Filename, fileMime, head.Size, s.BizName, s.BizKey)
+// 	fileModel := model.NewFile(app.UserId, app.Id, driver.Id, driver.Dir, head.Filename, "md5", fileMime, head.Size, s.BizName, s.BizKey)
 // 	//上传图片
 // 	if err := s.PutFile(ctx, fileModel.Path, mf); err != nil {
 // 		gowk.Panic(gowk.NewError(err.Error()), err)
 // 	}
 // 	//入库
-// 	if err := fileModel.Add(ctx); err != nil {
+// 	repository := repository.NewFileRepository()
+// 	if err := repository.Save(ctx, fileModel); err != nil {
 // 		gowk.Panic(gowk.NewError(err.Error()), err)
 // 	}
-
-// 	mf.Seek(0, 0)
-// 	s.setImageInfo(ctx, fileModel, mf)
-// 	// //hash
-// 	// s.setHash(ctx, fileModel, mf)
-// 	//处理图片
-
-// 	for _, v := range constant.PROCESS_TYPE {
-// 		if _, err := s.Process(ctx, driver, fileModel, v); err != nil {
-// 			gowk.Panic(gowk.NewError(err.Error()), err)
+// 	//压缩处理
+// 	for tp := range constant.PROCESS_TYPE {
+// 		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+// 			defaultSyncProcess.Add(ctx, fileModel.Id, tp, false)
 // 		}
 // 	}
-
 // 	return fileModel
 // }
 
