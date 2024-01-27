@@ -20,3 +20,9 @@ type STS struct {
 	Region   string `json:"region"`
 	Endpoint string `json:"endpoint"`
 }
+
+type ProcessParams struct {
+	All  bool     `json:"all"`
+	Ids  []int64  `json:"ids"`
+	Keys []string `json:"keys"`
+}

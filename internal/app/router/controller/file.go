@@ -71,6 +71,15 @@ func (fc *FileController) Save(ctx *gin.Context) {
 	gowk.Success(ctx, fileRes)
 }
 
+// 压缩处理文件
+func (fc *FileController) Process(ctx *gin.Context) {
+	var dto dto.ProcessParams
+	ctx.ShouldBind(&dto)
+	var service service.FileService
+	service.Process(ctx, &dto)
+	gowk.Success(ctx, nil)
+}
+
 func (fc *FileController) List(ctx *gin.Context) {}
 
 // 删除

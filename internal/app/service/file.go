@@ -9,7 +9,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"github.com/iautre/gowk"
@@ -56,7 +56,7 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		app.UserId,
 		app.Id,
 		driver.Id,
-		filepath.Join(driver.Dir, app.Dir),
+		path.Join(driver.Dir, app.Dir),
 		dto.Name,
 		fi.Md5,
 		fi.Mime,
@@ -79,6 +79,49 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		}
 	}
 	return fileModel
+}
+
+// 处理图片
+func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) {
+	repository := repository.NewFileRepository()
+	var files []*model.File
+	//查询需要处理的
+	if dto.All {
+		allFiles, err := repository.All(ctx)
+		if err != nil {
+			gowk.Panic(gowk.NewError(err.Error()), err)
+		}
+		files = allFiles
+	} else if len(dto.Ids) > 0 {
+		files = make([]*model.File, len(dto.Ids))
+		for i, id := range dto.Ids {
+			file, err := repository.GetById(ctx, id)
+			if err != nil {
+				gowk.Panic(gowk.NewError(err.Error()), err)
+			}
+			files[i] = file
+		}
+	} else if len(dto.Keys) > 0 {
+		files = make([]*model.File, len(dto.Keys))
+		for i, key := range dto.Keys {
+			file, err := repository.GetByKey(ctx, key)
+			if err != nil {
+				gowk.Panic(gowk.NewError(err.Error()), err)
+			}
+			files[i] = file
+		}
+	}
+	if len(files) > 0 {
+		for _, file := range files {
+			if strings.HasPrefix(file.Mime, "image/") {
+				for tp := range constant.PROCESS_TYPE {
+					if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+						defaultSyncProcess.Add(ctx, file.Id, tp, true)
+					}
+				}
+			}
+		}
+	}
 }
 
 // 获取文件信息

@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"log/slog"
+	"path/filepath"
 	"strconv"
 
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
@@ -49,6 +51,12 @@ func NewDriver(model *model.Driver) (*Driver, error) {
 }
 
 func (handler *Driver) Delete(ctx context.Context, files []string) error {
+	for _, file := range files {
+		err := handler.Move(ctx, file, filepath.Join("deleted", file))
+		if err != nil {
+			slog.ErrorContext(ctx, err.Error())
+		}
+	}
 	return nil
 }
 func (handler *Driver) Exist(ctx context.Context, path string) (bool, error) {

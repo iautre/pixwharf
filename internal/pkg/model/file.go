@@ -2,7 +2,7 @@ package model
 
 import (
 	"fmt"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"github.com/iautre/gowk"
@@ -12,7 +12,7 @@ import (
 
 type File struct {
 	Id       int64               `json:"id"`
-	Key      string              `json:"key,omitempty"`
+	Key      string              `json:"key"`
 	Mime     string              `json:"mime"`
 	Name     string              `json:"name" `
 	Ext      string              `json:"ext"`
@@ -29,7 +29,7 @@ type File struct {
 	DriverId int64               `json:"driverId"`
 	Used     []*Biz              `json:"used" gorm:"-"`
 	Created  *gowk.Time          `json:"created"`
-	Deleted  *gowk.Time          `json:"deleted"`
+	Deleted  *gowk.Time          `json:"deleted,omitempty"`
 	Remark   string              `json:"remark"`
 }
 
@@ -54,6 +54,7 @@ type Process struct {
 	Type    string     `json:"type"`
 	Size    int64      `json:"size"`
 	Name    string     `json:"name"`
+	Dir     string     `json:"dir"`
 	Path    string     `json:"path"`
 	Mime    string     `json:"mime"`
 	Status  string     `json:"status"`
@@ -65,21 +66,27 @@ func (f *Process) TableName() string {
 	return "file_process"
 }
 
-func NewProcess(processType string, file *File) *Process {
+func NewProcess(processType string, file *File, old *Process) *Process {
 	pt := allProcessTypes[processType]
+	dir := path.Join(file.Dir, pt.Name)
 	target := strings.TrimSuffix(strings.TrimPrefix(file.Path, file.Dir), file.Ext)
-	target = fmt.Sprintf("%s%s", target, pt.Ext)
-	target = filepath.Join(pt.Name, target)
-	return &Process{
+	target = path.Join(dir, fmt.Sprintf("%s%s", target, pt.Ext))
+	process := &Process{
 		FileId:  file.Id,
 		Path:    target,
+		Type:    processType,
 		Name:    pt.Name,
 		Mime:    pt.Mime,
 		Status:  constant.PROCESS_STATUS_START,
 		Created: gowk.Now(),
 		Updated: gowk.Now(),
+		Dir:     dir,
 	}
-
+	if old != nil {
+		process.Id = old.Id
+		process.Created = old.Created
+	}
+	return process
 }
 
 type ProcessType struct {
@@ -103,14 +110,14 @@ func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, mi
 	//文件保存路径不包括驱动和应用的路径
 	created := gowk.Now()
 	name := string(fileName)
-	ext := strings.ToLower(filepath.Ext(name))
-	path := filepath.Join(dir, created.Format("2006"), created.Format("01"))
+	ext := strings.ToLower(path.Ext(name))
+	path := path.Join(dir, created.Format("2006"), created.Format("01"), fmt.Sprintf("%s%s", md5, ext))
 	return &File{
 		Ext:      ext,
 		Key:      md5,
 		Name:     fileName,
 		Dir:      dir,
-		Path:     fmt.Sprintf("%s/%s%s", path, md5, ext),
+		Path:     path,
 		Mime:     mime,
 		Size:     size,
 		UserId:   userId,

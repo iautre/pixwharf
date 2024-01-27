@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 
 	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
@@ -31,6 +33,11 @@ func (s *syncProcess) run() {
 	for {
 		process := <-s.processData
 		go func() {
+			defer func() {
+				if err := recover(); err != nil {
+					slog.Error(fmt.Sprintf("%v", err))
+				}
+			}()
 			var processService ProcessService
 			err := processService.Process(process.Ctx, process.FileId, process.ProcessType, process.Reset)
 			if err != nil {
@@ -64,15 +71,23 @@ func (s *ProcessService) Process(ctx context.Context, fileId int64, processType 
 		return nil
 	}
 	if !has {
-		process = model.NewProcess(processType, file)
+		process = model.NewProcess(processType, file, nil)
 	}
 	if reset {
+		process = model.NewProcess(processType, file, process)
 		process.Status = constant.PROCESS_STATUS_RESTART
 	}
+	//标记
 	fileRepository.Process(ctx, process)
 	var fileService FileService
-	//标记
 	fs, driver := fileService.GetFileSystemById(ctx, file.DriverId)
+	if has && reset && file.Path != process.Path {
+		//删除旧文件
+		err := fs.Delete(ctx, []string{process.Path})
+		if err != nil {
+			return err
+		}
+	}
 	processRes, err := fs.Process(ctx, file.Path, process.Path, driver.Style)
 	if err != nil {
 		process.Size = 0

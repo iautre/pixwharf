@@ -87,6 +87,8 @@ func Routers() *gin.Engine {
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.Save) //保存文件上传
+	api.POST("/files/process",
+		fileController.Process) //压缩处理二五年间
 	api.DELETE("files/:name", fileController.Delete)              //删除文件
 	api.GET("/apps", appController.List)                          //分页
 	api.POST("/apps", appController.Add)                          //新增
