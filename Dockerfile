@@ -20,6 +20,22 @@ RUN set -x \
     # && cp server_temp server \
     && rm -f server_temp
 
+
+FROM node:18-alpine as node-builder
+
+COPY  front /app
+
+WORKDIR /app/front
+
+RUN set -x \
+    && ls -la \
+    && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
+    && apk update && apk upgrade \
+    && apk --no-cache add tzdata \
+    && npm install pnpm -g \
+    && pnpm install \
+    && pnpm build
+
 # production stage
 FROM scratch as production
 
@@ -29,6 +45,7 @@ ENV GIN_MODE=release
 COPY --from=go-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=go-builder /app/server /
 COPY --from=go-builder /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+COPY --from=node-builder /app/front/dist /app/front/dist
 COPY conf.toml /
 EXPOSE 80
 ENTRYPOINT ["/server"]

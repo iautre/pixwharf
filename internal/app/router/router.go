@@ -36,6 +36,7 @@ func Routers() *gin.Engine {
 	// log.SetLevel(log.TraceLevel)
 	// router.Use(gowk.LogTrace(), gowk.Recover())
 
+	router.Static("/", "./front/dist")
 	//自定义接口
 	var (
 		fileController   controller.FileController
