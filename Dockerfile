@@ -23,7 +23,7 @@ RUN set -x \
 
 FROM node:18-alpine as node-builder
 
-COPY  front /app
+COPY  . /app
 
 WORKDIR /app/front
 
