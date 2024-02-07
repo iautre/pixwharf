@@ -1,4 +1,4 @@
-FROM golang:alpine as go-builder
+FROM golang:1.22.0-alpine3.18 as go-builder
 
 WORKDIR /app
 COPY . /app
@@ -10,7 +10,9 @@ RUN set -x \
     && go env -w GO111MODULE=on \
     # && go env -w GOPROXY=https://goproxy.cn,direct \
     && go env -w CGO_ENABLED=0 \
-    && go env -w GOOS=linux
+    && go env -w GOOS=linux \
+    && go env -w GOPRIVATE=github.com/iautre/console \
+    && git config --global url."https://${GITHUB_USERNAME}:${GITHUB_ACCESS_TOKEN}@github.com/iautre/console".insteadOf "https://github.com/iautre/console"
 
 RUN set -x \
     ## -ldflags "-s -w"进新压缩
@@ -21,17 +23,16 @@ RUN set -x \
     && rm -f server_temp
 
 
-FROM node:18-alpine as node-builder
+FROM node:21-alpine3.18 as node-builder
 
 COPY  . /app
-
 WORKDIR /app/front
-
 RUN set -x \
     && ls -la \
     && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
     && apk update && apk upgrade \
     && apk --no-cache add tzdata \
+    && rm -rf /app/front/node_modules \
     && npm install pnpm -g \
     && pnpm install \
     && pnpm build
