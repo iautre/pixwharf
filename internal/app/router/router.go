@@ -36,7 +36,6 @@ func Routers() *gin.Engine {
 	// log.SetLevel(log.TraceLevel)
 	// router.Use(gowk.LogTrace(), gowk.Recover())
 
-	router.Static("/", "./front/dist")
 	//自定义接口
 	var (
 		fileController   controller.FileController
@@ -99,5 +98,7 @@ func Routers() *gin.Engine {
 	api.POST("/drivers", driverController.Add)                    //新增
 	api.PUT("/drivers/:id", driverController.Status)              //启用/禁用
 
+	//静态
+	router.Static("/", "./front/dist")
 	return router
 }
