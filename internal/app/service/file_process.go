@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/iautre/gowk/log"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/model"
 	"github.com/iautre/imgcloud/internal/pkg/repository"
@@ -35,13 +34,13 @@ func (s *syncProcess) run() {
 		go func() {
 			defer func() {
 				if err := recover(); err != nil {
-					slog.Error(fmt.Sprintf("%v", err))
+					slog.ErrorContext(process.Ctx, fmt.Sprintf("%v", err))
 				}
 			}()
 			var processService ProcessService
 			err := processService.Process(process.Ctx, process.FileId, process.ProcessType, process.Reset)
 			if err != nil {
-				log.Error(process.Ctx, err.Error(), err)
+				slog.ErrorContext(process.Ctx, err.Error())
 			}
 		}()
 	}
