@@ -63,7 +63,6 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		fs.Delete(ctx, []string{dto.Path})
 		return hasFile
 	}
-
 	fileModel := model.NewFile(
 		app.UserId,
 		app.Id,
@@ -71,7 +70,7 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		path.Join(driver.Dir, app.Dir),
 		dto.Name,
 		fi.Md5,
-		fi.Mime,
+		dto.Mime,
 		fi.Size,
 		dto.BizName,
 		dto.BizKey)
