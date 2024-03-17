@@ -1,4 +1,4 @@
-FROM golang:1.22.0-alpine3.18 as go-builder
+FROM golang:1.22.1-alpine3.19 as go-builder
 
 WORKDIR /app
 COPY . /app
@@ -46,7 +46,7 @@ ENV GIN_MODE=release
 COPY --from=go-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=go-builder /app/server /
 COPY --from=go-builder /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
-COPY --from=node-builder /app/front/dist /app/front/dist
+COPY --from=node-builder /app/front/dist /front/dist
 COPY conf.toml /
 EXPOSE 80
 ENTRYPOINT ["/server"]
