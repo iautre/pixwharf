@@ -8,7 +8,7 @@ import path from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: process.env.NODE_ENV === 'production' ? '/upload/' : '',
+  base: process.env.NODE_ENV === 'production' ? '/console/' : '',
   plugins: [
     vue(),
     AutoImport({
