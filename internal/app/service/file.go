@@ -20,6 +20,7 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/model"
 	"github.com/iautre/imgcloud/internal/pkg/repository"
 	_ "golang.org/x/image/bmp"
+	"gorm.io/gorm"
 )
 
 type FileService struct {
@@ -52,6 +53,17 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
 	fs := s.GetFileSystem(driver)
 	fi := s.GetFileInfo(ctx, fs, dto.Path)
+	repository := repository.NewFileRepository()
+	//去重复，根据md5
+	hasFile, err := repository.GetByKey(ctx, fi.Md5)
+	if err != nil && err != gorm.ErrRecordNotFound {
+		gowk.Panic(gowk.NewError(err.Error()), err)
+	}
+	if err == nil {
+		fs.Delete(ctx, []string{dto.Path})
+		return hasFile
+	}
+
 	fileModel := model.NewFile(
 		app.UserId,
 		app.Id,
@@ -68,7 +80,6 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	//入库
-	repository := repository.NewFileRepository()
 	if err := repository.Save(ctx, fileModel); err != nil {
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/pkg/model"
+	gormio "gorm.io/gorm"
 )
 
 type File struct {
@@ -47,6 +48,9 @@ func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
 	var processs []*model.Process
 	tx = gowk.DB().Where("file_id = ?", m.Id).Find(&processs)
 	if tx.Error != nil {
+		if tx.Error == gormio.ErrRecordNotFound {
+			return &m, nil
+		}
 		return nil, tx.Error
 	}
 	m.Process = make(map[string]*model.Process)
