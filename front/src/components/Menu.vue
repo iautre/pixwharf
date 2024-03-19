@@ -28,7 +28,7 @@
     <a-col :span="12" style="text-align: right;">
       <div><a-menu mode="horizontal" :default-selected-keys="[menuStore.currentKey]" @menu-item-click="chag">
           <a-menu-item key="home">上传</a-menu-item>
-          <a-menu-item key="photo">相册</a-menu-item>
+          <!-- <a-menu-item key="photo">相册</a-menu-item> -->
           <a-menu-item key="login">我的</a-menu-item>
           <a-menu-item key="4">文档</a-menu-item>
         </a-menu></div>
