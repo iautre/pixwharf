@@ -24,6 +24,7 @@ RUN set -x \
 
 
 FROM node:21-alpine3.18 as node-builder
+ENV API_BASE_URL=https://upload.example.com
 
 COPY  . /app
 WORKDIR /app/front
