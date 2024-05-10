@@ -10,6 +10,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"net/url"
 	"path"
 	"strings"
 
@@ -148,24 +149,31 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 	if err != nil {
 		gowk.Panic(gowk.ERR_DBERR, err)
 	}
+	driverRepository := repository.NewDriverRepository()
+	driver, err := driverRepository.GetById(ctx, file.DriverId)
+	if err != nil {
+		gowk.Panic(gowk.ERR_DBERR, err)
+	}
+	fileUrl, _ := url.JoinPath(driver.Cdn, file.Path)
 	if strings.ToLower(file.Ext) == ".mp4" {
-		return file.Path, false
+		return fileUrl, false
 	}
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
-		return file.Path, true
+		return fileUrl, true
 	}
 	//如果没有压缩，直接返回原图片路径
 	if len(file.Process) == 0 {
 		//压缩处理
 		s.ProcessByType(ctx, file)
-		return file.Path, true
+		return fileUrl, true
 	}
 	//有匹配的图片，压缩图片
 	if process, ok := file.Process[tp]; ok {
-		return process.Path, true
+		processUrl, _ := url.JoinPath(driver.Cdn, process.Path)
+		return processUrl, true
 	}
 	//返回原图
-	return file.Path, true
+	return fileUrl, true
 }
 
 func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {

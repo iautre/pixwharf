@@ -21,6 +21,7 @@ type Driver struct {
 	AssumeRoleId int64        `json:"-"`
 	AssumeRole   *AssumeRole  `json:"assumeRole" gorm:"-"`
 	Status       types.Status `json:"status"`
+	Cdn          string       `json:"cdn"`
 	Created      *gowk.Time   `json:"created"`
 	Updated      *gowk.Time   `json:"updated"`
 }

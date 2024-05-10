@@ -27,20 +27,21 @@ type FileController struct {
 func NewFileController() *FileController {
 	return &FileController{}
 }
-func (fc *FileController) Redirect(ctx *gin.Context) {
+
+func (c *FileController) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	var service service.FileService
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
 	url, isImg := service.GetRedirectUrl(ctx, key, tp)
 	if !isImg {
-		ctx.Redirect(http.StatusFound, fmt.Sprintf("https://p1.static.example.com/%s", url))
+		ctx.Redirect(http.StatusFound, url)
 		return
 	}
 	other := ctx.MustGet(constant.IMAGE_PROCESS_TYPE_OTHER)
 	if other != "" {
 		other = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, other)
 	}
-	ctx.Redirect(http.StatusFound, fmt.Sprintf("https://p1.static.example.com/%s%s", url, other))
+	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s", url, other))
 }
 
 // 详细信息
@@ -51,12 +52,12 @@ func (c *FileController) Info(ctx *gin.Context) {
 	gowk.Success(ctx, file)
 }
 
-func (fc *FileController) GetSTS(ctx *gin.Context) {
+func (c *FileController) GetSTS(ctx *gin.Context) {
 	var service service.FileService
 	sts := service.GetSTS(ctx)
 	gowk.Success(ctx, sts)
 }
-func (fc *FileController) Save(ctx *gin.Context) {
+func (c *FileController) Save(ctx *gin.Context) {
 	var dto dto.SaveFileParams
 	ctx.ShouldBind(&dto)
 	var service service.FileService
@@ -72,7 +73,7 @@ func (fc *FileController) Save(ctx *gin.Context) {
 }
 
 // 压缩处理文件
-func (fc *FileController) Process(ctx *gin.Context) {
+func (c *FileController) Process(ctx *gin.Context) {
 	var dto dto.ProcessParams
 	ctx.ShouldBind(&dto)
 	var service service.FileService
@@ -80,10 +81,10 @@ func (fc *FileController) Process(ctx *gin.Context) {
 	gowk.Success(ctx, nil)
 }
 
-func (fc *FileController) List(ctx *gin.Context) {}
+func (c *FileController) List(ctx *gin.Context) {}
 
 // 删除
-func (fc *FileController) Delete(ctx *gin.Context) {
+func (c *FileController) Delete(ctx *gin.Context) {
 	// var service service.FileService
 	// service.Delete(ctx, ctx.Param(constant.FILE_KEY))
 	gowk.Success(ctx, nil)
@@ -110,7 +111,7 @@ func (fc *FileController) Delete(ctx *gin.Context) {
 // }
 
 // 预览文件
-func (fc *FileController) Preview(ctx *gin.Context) {
+func (c *FileController) Preview(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	tp := ctx.GetString(constant.IMAGE_PROCESS_TYPE)
 	var service service.FileService
