@@ -31,17 +31,20 @@ func (s *syncProcess) run() {
 	s.processData = make(chan *processData, 20)
 	for {
 		process := <-s.processData
+
 		go func() {
 			defer func() {
 				if err := recover(); err != nil {
 					slog.ErrorContext(process.Ctx, fmt.Sprintf("%v", err))
 				}
 			}()
+			slog.InfoContext(process.Ctx, fmt.Sprintf("开始处理文件%d", process.FileId))
 			var processService ProcessService
 			err := processService.Process(process.Ctx, process.FileId, process.ProcessType, process.Reset)
 			if err != nil {
 				slog.ErrorContext(process.Ctx, err.Error())
 			}
+			slog.InfoContext(process.Ctx, fmt.Sprintf("结束处理文件%d", process.FileId))
 		}()
 	}
 }

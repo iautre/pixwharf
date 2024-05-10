@@ -155,7 +155,7 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 		return file.Path, true
 	}
 	//如果没有压缩，直接返回原图片路径
-	if file.Process == nil && len(file.Process) == 0 {
+	if len(file.Process) == 0 {
 		//压缩处理
 		s.ProcessByType(ctx, file)
 		return file.Path, true
