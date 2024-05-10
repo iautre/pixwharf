@@ -1,6 +1,6 @@
 module github.com/iautre/imgcloud
 
-go 1.22.2
+go 1.22.3
 
 require (
 	github.com/alibabacloud-go/darabonba-openapi/v2 v2.0.6
