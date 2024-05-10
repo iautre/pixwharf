@@ -1,7 +1,9 @@
 package controller
 
 import (
+	"errors"
 	"fmt"
+	"gorm.io/gorm"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -32,9 +34,20 @@ func (c *FileController) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	var service service.FileService
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
-	url, isImg := service.GetRedirectUrl(ctx, key, tp)
+	url, isImg, err := service.GetRedirectUrl(ctx, key, tp)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			ctx.Status(http.StatusNotFound)
+			ctx.Abort()
+			return
+		}
+		ctx.Status(http.StatusBadRequest)
+		ctx.Abort()
+		return
+	}
 	if !isImg {
 		ctx.Redirect(http.StatusFound, url)
+		ctx.Abort()
 		return
 	}
 	other := ctx.MustGet(constant.IMAGE_PROCESS_TYPE_OTHER)
@@ -42,6 +55,7 @@ func (c *FileController) Redirect(ctx *gin.Context) {
 		other = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, other)
 	}
 	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s", url, other))
+	ctx.Abort()
 }
 
 // 详细信息

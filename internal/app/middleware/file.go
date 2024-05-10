@@ -23,6 +23,7 @@ func PreviewMiddleware() gin.HandlerFunc {
 		if !ok {
 			ctx.Status(http.StatusNotFound)
 			ctx.Abort()
+			return
 		}
 		ctx.Set(constant.IMAGE_PROCESS_TYPE, tp)
 		ctx.Set(constant.IMAGE_PROCESS_TYPE_OTHER, strings.Join(tps[1:], constant.IMAGE_PROCESS_TYPE_SEP))

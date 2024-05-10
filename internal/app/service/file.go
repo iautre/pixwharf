@@ -142,38 +142,38 @@ func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
 	return file
 }
 
-// 重定向
-func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool) {
+// GetRedirectUrl 重定向 retrun url 是否图片 err
+func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool, error) {
 	fileRepository := repository.NewFileRepository()
 	file, err := fileRepository.GetByKey(ctx, key)
 	if err != nil {
-		gowk.Panic(gowk.ERR_DBERR, err)
+		return "", false, err
 	}
 	driverRepository := repository.NewDriverRepository()
 	driver, err := driverRepository.GetById(ctx, file.DriverId)
 	if err != nil {
-		gowk.Panic(gowk.ERR_DBERR, err)
+		return "", false, err
 	}
 	fileUrl, _ := url.JoinPath(driver.Cdn, file.Path)
 	if strings.ToLower(file.Ext) == ".mp4" {
-		return fileUrl, false
+		return fileUrl, false, nil
 	}
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
-		return fileUrl, true
+		return fileUrl, true, nil
 	}
 	//如果没有压缩，直接返回原图片路径
 	if len(file.Process) == 0 {
 		//压缩处理
 		s.ProcessByType(ctx, file)
-		return fileUrl, true
+		return fileUrl, true, nil
 	}
 	//有匹配的图片，压缩图片
 	if process, ok := file.Process[tp]; ok {
 		processUrl, _ := url.JoinPath(driver.Cdn, process.Path)
-		return processUrl, true
+		return processUrl, true, nil
 	}
 	//返回原图
-	return fileUrl, true
+	return fileUrl, true, nil
 }
 
 func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {
