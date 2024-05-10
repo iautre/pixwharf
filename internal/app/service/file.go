@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"errors"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -56,7 +57,7 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 	repository := repository.NewFileRepository()
 	//去重复，根据md5
 	hasFile, err := repository.GetByKey(ctx, fi.Md5)
-	if err != nil && err != gorm.ErrRecordNotFound {
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	if err == nil {
@@ -83,11 +84,7 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		gowk.Panic(gowk.NewError(err.Error()), err)
 	}
 	//压缩处理
-	for tp := range constant.PROCESS_TYPE {
-		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
-			defaultSyncProcess.Add(ctx, fileModel.Id, tp, false)
-		}
-	}
+	s.ProcessByType(ctx, fileModel)
 	return fileModel
 }
 
@@ -159,6 +156,8 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 	}
 	//如果没有压缩，直接返回原图片路径
 	if file.Process == nil && len(file.Process) == 0 {
+		//压缩处理
+		s.ProcessByType(ctx, file)
 		return file.Path, true
 	}
 	//有匹配的图片，压缩图片
@@ -167,6 +166,14 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 	}
 	//返回原图
 	return file.Path, true
+}
+
+func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {
+	for tp := range constant.PROCESS_TYPE {
+		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+			defaultSyncProcess.Add(ctx, file.Id, tp, false)
+		}
+	}
 }
 
 // 初始化文件系统
