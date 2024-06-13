@@ -77,7 +77,7 @@ func (c *FileController) Save(ctx *gin.Context) {
 	var service service.FileService
 	file := service.Save(ctx, &dto)
 	fileRes := &FileRes{
-		Url:  fmt.Sprintf("https://p1.example.net/%s/1", file.GetKey()),
+		Url:  fmt.Sprintf("https://p1.example.com/%s/1", file.GetKey()),
 		Name: string(file.Name),
 		Size: file.Size,
 		Key:  file.GetKey(),
