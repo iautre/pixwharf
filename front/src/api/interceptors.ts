@@ -6,7 +6,7 @@ import { HttpResponse } from '@/types/common'
 import router from '@/router'
 import {TOKEN_KEY} from '@/common/constant'
 
-axios.defaults.baseURL = import.meta.env.API_BASE_URL || 'http://localhost'
+axios.defaults.baseURL = process.env.API_BASE_URL || 'http://localhost'
 
 axios.interceptors.request.use(
   (config: any) => {
