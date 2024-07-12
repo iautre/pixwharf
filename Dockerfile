@@ -1,4 +1,4 @@
-FROM golang:1.22.3-alpine3.19 as go-builder
+FROM golang:1.22.4-alpine as go-builder
 
 WORKDIR /app
 COPY . /app
