@@ -15,15 +15,15 @@ import (
 type Driver struct{}
 
 func (r *Driver) Database() string {
-	return conf.DB("mongo").Name
+	return conf.DB().Name
 }
-func (r *Driver) Collection() *mongo.Collection {
+func (r *Driver) Collection(ctx context.Context) *mongo.Collection {
 	var m model.Driver
-	return gowk.DBs[*mongo.Client]().Database(r.Database()).Collection(m.TableName())
+	return gowk.Db[*mongo.Client](ctx).Database(r.Database()).Collection(m.TableName())
 }
 func (r *Driver) Save(ctx context.Context, m *model.Driver) error {
 	//先检查有没有
-	cursor, err := r.Collection().Find(ctx, bson.M{"userId": m.UserId, "bucket": m.Bucket})
+	cursor, err := r.Collection(ctx).Find(ctx, bson.M{"userId": m.UserId, "bucket": m.Bucket})
 	if err != nil {
 		return err
 	}
@@ -31,14 +31,14 @@ func (r *Driver) Save(ctx context.Context, m *model.Driver) error {
 		return errors.New("已存在")
 	}
 	//插入
-	_, err = r.Collection().InsertOne(ctx, m)
+	_, err = r.Collection(ctx).InsertOne(ctx, m)
 	return err
 }
 
 func (r *Driver) GetByKey(ctx context.Context, key string) (*model.Driver, error) {
 	_id, _ := primitive.ObjectIDFromHex(key)
 	var m model.Driver
-	err := r.Collection().FindOne(ctx, bson.M{"_id": _id}).Decode(&m)
+	err := r.Collection(ctx).FindOne(ctx, bson.M{"_id": _id}).Decode(&m)
 	return &m, err
 }
 

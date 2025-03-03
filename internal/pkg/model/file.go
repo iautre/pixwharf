@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/iautre/gowk"
-	"github.com/iautre/gowk/conf"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 )
 
@@ -109,7 +108,7 @@ type FileInfo struct {
 func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, mime string, size int64, bizName, bizKey string) *File {
 	//文件保存路径不包括驱动和应用的路径
 	created := gowk.Now()
-	name := string(fileName)
+	name := fileName
 	ext := strings.ToLower(path.Ext(name))
 	path := path.Join(dir, created.Format("2006"), created.Format("01"), fmt.Sprintf("%s%s", md5, ext))
 	return &File{
@@ -128,10 +127,6 @@ func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, mi
 		Process:  make(map[string]*Process),
 		Used:     []*Biz{{Name: bizName, Key: bizKey}},
 	}
-}
-
-func (f *File) Database() string {
-	return conf.DB("imgcloud").Name
 }
 
 func (f *File) GetKey() string {

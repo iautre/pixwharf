@@ -16,6 +16,5 @@ type FileRepository interface {
 }
 
 func NewFileRepository(db ...string) FileRepository {
-
 	return &gorm.File{}
 }

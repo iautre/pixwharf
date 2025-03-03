@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"fmt"
+	"github.com/iautre/gowk/conf"
 	"gorm.io/gorm"
 	"net/http"
 
@@ -77,8 +78,8 @@ func (c *FileController) Save(ctx *gin.Context) {
 	var service service.FileService
 	file := service.Save(ctx, &dto)
 	fileRes := &FileRes{
-		Url:  fmt.Sprintf("https://p1.example.com/%s/1", file.GetKey()),
-		Name: string(file.Name),
+		Url:  fmt.Sprintf("%s/%s/1", conf.Server().Domain, file.GetKey()),
+		Name: file.Name,
 		Size: file.Size,
 		Key:  file.GetKey(),
 		Md5:  file.Md5,
@@ -104,25 +105,25 @@ func (c *FileController) Delete(ctx *gin.Context) {
 	gowk.Success(ctx, nil)
 }
 
-// // // 上传
-// func (fc *FileController) Upload(c *gin.Context) {
-// 	var service service.FileService
-// 	c.ShouldBind(&service)
-// 	f, fh, err := c.Request.FormFile("file")
-// 	if err != nil {
-// 		gowk.Panic(gowk.ERR, err)
-// 	}
-// 	defer f.Close()
-// 	res := service.Upload(c, f, fh)
-// 	fileRes := &FileRes{
-// 		Url:  fmt.Sprintf("https://p1.example.net/%s/1", res.GetKey()),
-// 		Name: string(res.Name),
-// 		Size: res.Size,
-// 		Key:  res.GetKey(),
-// 		Md5:  res.Md5,
-// 	}
-// 	gowk.Success(c, fileRes)
-// }
+// 上传
+func (fc *FileController) Upload(ctx *gin.Context) {
+	var service service.FileService
+	ctx.ShouldBind(&service)
+	file, fh, err := ctx.Request.FormFile("file")
+	if err != nil {
+		gowk.Panic(gowk.ERR, err)
+	}
+	defer file.Close()
+	res, err := service.Upload(ctx, file, fh)
+	fileRes := &FileRes{
+		Url:  fmt.Sprintf("%s/%s/1", conf.Server().Domain, res.GetKey()),
+		Name: res.Name,
+		Size: res.Size,
+		Key:  res.GetKey(),
+		Md5:  res.Md5,
+	}
+	gowk.Success(ctx, fileRes)
+}
 
 // 预览文件
 func (c *FileController) Preview(ctx *gin.Context) {

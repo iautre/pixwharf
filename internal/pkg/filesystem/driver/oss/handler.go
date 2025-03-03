@@ -50,6 +50,10 @@ func NewDriver(model *model.Driver) (*Driver, error) {
 	}, nil
 }
 
+func (handler *Driver) Put(ctx context.Context, path string, file io.Reader) error {
+	return nil
+}
+
 func (handler *Driver) Delete(ctx context.Context, files []string) error {
 	for _, file := range files {
 		err := handler.Move(ctx, file, filepath.Join("deleted", file))

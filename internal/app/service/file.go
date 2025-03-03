@@ -10,6 +10,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"mime/multipart"
 	"net/url"
 	"path"
 	"strings"
@@ -219,35 +220,35 @@ func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path s
 	}
 }
 
-// // // 上传附件
-// func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multipart.FileHeader) *model.File {
-// 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
-// 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-// 	fileMime := head.Header.Get("Content-Type")
-// 	fileModel := model.NewFile(app.UserId, app.Id, driver.Id, driver.Dir, head.Filename, "md5", fileMime, head.Size, s.BizName, s.BizKey)
-// 	//上传图片
-// 	if err := s.PutFile(ctx, fileModel.Path, mf); err != nil {
-// 		gowk.Panic(gowk.NewError(err.Error()), err)
-// 	}
-// 	//入库
-// 	repository := repository.NewFileRepository()
-// 	if err := repository.Save(ctx, fileModel); err != nil {
-// 		gowk.Panic(gowk.NewError(err.Error()), err)
-// 	}
-// 	//压缩处理
-// 	for tp := range constant.PROCESS_TYPE {
-// 		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
-// 			defaultSyncProcess.Add(ctx, fileModel.Id, tp, false)
-// 		}
-// 	}
-// 	return fileModel
-// }
+// // 上传附件
+func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multipart.FileHeader) (*model.File, error) {
+	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
+	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	fileMime := head.Header.Get("Content-Type")
+	fileModel := model.NewFile(app.UserId, app.Id, driver.Id, driver.Dir, head.Filename, "md5", fileMime, head.Size, s.BizName, s.BizKey)
+	//上传图片
+	if err := s.PutFile(ctx, fileModel.Path, mf); err != nil {
+		return nil, err
+	}
+	//入库
+	repository := repository.NewFileRepository()
+	if err := repository.Save(ctx, fileModel); err != nil {
+		return nil, err
+	}
+	//压缩处理
+	for tp := range constant.PROCESS_TYPE {
+		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+			defaultSyncProcess.Add(ctx, fileModel.Id, tp, false)
+		}
+	}
+	return fileModel, nil
+}
 
-// func (s *FileService) PutFile(ctx context.Context, path string, file io.Reader) error {
-// 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-// 	fs := s.GetFileSystem(driver)
-// 	return fs.Put(ctx, path, file)
-// }
+func (s *FileService) PutFile(ctx context.Context, path string, file io.Reader) error {
+	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	fs := s.GetFileSystem(driver)
+	return fs.Put(ctx, path, file)
+}
 
 // 获取
 func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, io.ReadCloser) {

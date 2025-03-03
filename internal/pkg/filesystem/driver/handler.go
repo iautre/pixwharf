@@ -9,6 +9,7 @@ import (
 
 // Handler 存储策略适配器
 type Handler interface {
+	Put(ctx context.Context, path string, file io.Reader) error
 	// 删除一个或多个给定路径的文件，返回删除失败的文件路径列表及错误
 	Delete(ctx context.Context, files []string) error
 	//处理图片

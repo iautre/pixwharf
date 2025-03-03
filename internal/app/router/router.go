@@ -71,33 +71,45 @@ func Routers() *gin.Engine {
 		fileController.Save,
 	)
 
+	router.POST("/upload/:key",
+		middleware.CheckUploadFileMiddleware(),
+		middleware.CheckAppMiddleware(),
+		middleware.CheckDirverMiddleware(),
+		fileController.Upload,
+	)
+
 	//管理api
 	api := router.Group("/api", gowk.CheckLoginMiddleware(), middleware.CheckUserMiddleware())
-	api.GET("/users", middleware.CheckAdminMiddleware(), userController.List)       //分页（管理员）
-	api.PUT("/users/:id", middleware.CheckAdminMiddleware(), userController.Status) //启用禁用（管理员）
+	api.GET("/user", middleware.CheckAdminMiddleware(), userController.List)       //分页（管理员）
+	api.PUT("/user/:id", middleware.CheckAdminMiddleware(), userController.Status) //启用禁用（管理员）
 	//只能自己
-	api.PUT("/users", userController.Update)                    //修改信息
-	api.PUT("/users/bind/:driverId", userController.BindDriver) //设置默认存储
-	api.GET("/files", fileController.List)                      //分页
-	api.GET("/files/:name", fileController.Info)
-	api.GET("/files/sts",
+	api.PUT("/user", userController.Update)                    //修改信息
+	api.PUT("/user/bind/:driverId", userController.BindDriver) //设置默认存储
+	api.GET("/file", fileController.List)                      //分页
+	api.GET("/file/:name", fileController.Info)
+	api.GET("/file/sts",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.GetSTS)
-	api.POST("/files/sts",
+	api.POST("/file/sts",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
 		fileController.Save) //保存文件上传
-	api.POST("/files/process",
-		fileController.Process) //压缩处理二五年间
-	api.DELETE("files/:name", fileController.Delete)              //删除文件
-	api.GET("/apps", appController.List)                          //分页
-	api.POST("/apps", appController.Add)                          //新增
-	api.PUT("/apps/:id", appController.Status)                    //启用/停用
-	api.PUT("/apps/:id/bind/:driverId", appController.BindDriver) //app绑定存储
-	api.GET("/drivers", driverController.List)                    //分页
-	api.POST("/drivers", driverController.Add)                    //新增
-	api.PUT("/drivers/:id", driverController.Status)              //启用/禁用
+	api.POST("/file/upload",
+		middleware.CheckUploadFileMiddleware(),
+		middleware.CheckAppMiddleware(),
+		middleware.CheckDirverMiddleware(),
+		fileController.Upload)
+	api.POST("/file/process",
+		fileController.Process) //压缩处理
+	api.DELETE("file/:name", fileController.Delete)              //删除文件
+	api.GET("/app", appController.List)                          //分页
+	api.POST("/app", appController.Add)                          //新增
+	api.PUT("/app/:id", appController.Status)                    //启用/停用
+	api.PUT("/app/:id/bind/:driverId", appController.BindDriver) //app绑定存储
+	api.GET("/driver", driverController.List)                    //分页
+	api.POST("/driver", driverController.Add)                    //新增
+	api.PUT("/driver/:id", driverController.Status)              //启用/禁用
 
 	return router
 }
