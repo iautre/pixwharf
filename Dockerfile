@@ -34,6 +34,7 @@ RUN set -x \
     && apk --no-cache add tzdata \
     && rm -rf /app/front/node_modules \
     && npm install pnpm -g \
+    && pnpm approve-builds \
     && pnpm install \
     && pnpm build
 
