@@ -3,10 +3,9 @@ FROM golang:1.24.0-alpine as go-builder
 WORKDIR /app
 COPY . /app
 RUN set -x \
-    && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
+#    && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
     && apk update && apk upgrade\
     && apk --no-cache add tzdata upx git \
-    # && apk --no-cache add tzdata \
     && go env -w GO111MODULE=on \
     # && go env -w GOPROXY=https://goproxy.cn,direct \
     && go env -w CGO_ENABLED=0 \
@@ -23,14 +22,14 @@ RUN set -x \
     && rm -f server_temp
 
 
-FROM node:21-alpine3.18 as node-builder
+FROM node:23-alpine3.21 as node-builder
 ENV API_BASE_URL=https://upload.example.com
 
 COPY  . /app
 WORKDIR /app/front
 RUN set -x \
     && ls -la \
-    && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
+#    && sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
     && apk update && apk upgrade \
     && apk --no-cache add tzdata \
     && rm -rf /app/front/node_modules \
