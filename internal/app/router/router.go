@@ -57,21 +57,21 @@ func Routers() *gin.Engine {
 	router.GET("/sts/:key",
 		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
-		middleware.CheckDirverMiddleware(),
+		middleware.CheckDriverMiddleware(),
 		fileHandler.GetSTS,
 	)
 
 	router.POST("/sts/:key",
 		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
-		middleware.CheckDirverMiddleware(),
+		middleware.CheckDriverMiddleware(),
 		fileHandler.Save,
 	)
 
 	router.POST("/upload/:key",
 		middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
-		middleware.CheckDirverMiddleware(),
+		middleware.CheckDriverMiddleware(),
 		fileHandler.Upload,
 	)
 
@@ -86,16 +86,16 @@ func Routers() *gin.Engine {
 	api.GET("/file/:name", fileHandler.Info)
 	api.GET("/file/sts",
 		middleware.CheckUserAppMiddleware(),
-		middleware.CheckDirverMiddleware(),
+		middleware.CheckDriverMiddleware(),
 		fileHandler.GetSTS)
 	api.POST("/file/sts",
 		middleware.CheckUserAppMiddleware(),
-		middleware.CheckDirverMiddleware(),
+		middleware.CheckDriverMiddleware(),
 		fileHandler.Save) //保存文件上传
 	api.POST("/file/upload",
 		middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
-		middleware.CheckDirverMiddleware(),
+		middleware.CheckDriverMiddleware(),
 		fileHandler.Upload)
 	api.POST("/file/process",
 		fileHandler.Process) //压缩处理

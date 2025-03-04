@@ -17,6 +17,7 @@ func CheckUserMiddleware() gin.HandlerFunc {
 		user, err := userService.GetById(ctx, loginId)
 		if err != nil {
 			ctx.Error(err)
+			ctx.Abort()
 			return
 		}
 		//成功后存放user
@@ -29,10 +30,12 @@ func CheckAdminMiddleware() gin.HandlerFunc {
 		v, ok := ctx.Get(constant.CONTEXT_USER_KEY)
 		if !ok {
 			ctx.Error(errors.New("非管理员"))
+			ctx.Abort()
 			return
 		}
 		if v.(*model.User).Group != constant.USER_GROUP_ADMIN {
 			ctx.Error(errors.New("非管理员"))
+			ctx.Abort()
 			return
 		}
 		ctx.Next()

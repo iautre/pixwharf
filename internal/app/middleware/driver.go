@@ -7,7 +7,7 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
-func CheckDirverMiddleware() gin.HandlerFunc {
+func CheckDriverMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		//取出应用，获取dirver,将dirver放入
 		app := ctx.MustGet(constant.CONTEXT_APP_KEY).(*model.App)
@@ -15,6 +15,7 @@ func CheckDirverMiddleware() gin.HandlerFunc {
 		driver, err := driverService.GetById(ctx, app.DriverId)
 		if err != nil {
 			ctx.Error(err)
+			ctx.Abort()
 			return
 		}
 		ctx.Set(constant.CONTEXT_DRIVER_KEY, driver)
