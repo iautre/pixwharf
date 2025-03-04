@@ -12,7 +12,11 @@ func CheckDirverMiddleware() gin.HandlerFunc {
 		//取出应用，获取dirver,将dirver放入
 		app := ctx.MustGet(constant.CONTEXT_APP_KEY).(*model.App)
 		var driverService service.DriverService
-		driver := driverService.GetById(ctx, app.DriverId)
+		driver, err := driverService.GetById(ctx, app.DriverId)
+		if err != nil {
+			ctx.Error(err)
+			return
+		}
 		ctx.Set(constant.CONTEXT_DRIVER_KEY, driver)
 	}
 }

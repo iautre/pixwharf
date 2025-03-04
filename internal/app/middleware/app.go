@@ -19,7 +19,11 @@ func CheckAppMiddleware() gin.HandlerFunc {
 		}
 		//通过appkey获取应用信息
 		var appService service.AppService
-		app := appService.GetByKey(ctx, key)
+		app, err := appService.GetByKey(ctx, key)
+		if err != nil {
+			ctx.Error(err)
+			return
+		}
 		if app.Secret != secret {
 			ctx.Error(constant.ERR_APP_KEY)
 			return
@@ -36,7 +40,11 @@ func CheckUserAppMiddleware() gin.HandlerFunc {
 		user := ctx.MustGet(constant.CONTEXT_USER_KEY).(*model.User)
 		//获取用户默认应用
 		var appService service.AppService
-		app := appService.GetUserDefault(ctx, user.Id)
+		app, err := appService.GetUserDefault(ctx, user.Id)
+		if err != nil {
+			ctx.Error(err)
+			return
+		}
 		//存放应用信息
 		ctx.Set(constant.CONTEXT_APP_KEY, app)
 		ctx.Next()
