@@ -10,10 +10,10 @@ import (
 
 type UserRepository interface {
 	Save(ctx context.Context, m *model.User) error
-	GetById(ctx context.Context, id int64) (*model.User, error)
+	GetById(ctx context.Context, id uint64) (*model.User, error)
 	GetByToken(ctx context.Context, token string) (*model.User, error)
 	GetByPhone(ctx context.Context, phone string) (*model.User, error)
-	UpdateToken(ctx context.Context, userId int64, token string) error
+	UpdateToken(ctx context.Context, userId uint64, token string) error
 }
 
 func NewUserpRepository(db ...string) UserRepository {

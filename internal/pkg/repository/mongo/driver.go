@@ -42,7 +42,7 @@ func (r *Driver) GetByKey(ctx context.Context, key string) (*model.Driver, error
 	return &m, err
 }
 
-func (r *Driver) GetById(ctx context.Context, id int64) (*model.Driver, error) {
+func (r *Driver) GetById(ctx context.Context, id uint64) (*model.Driver, error) {
 
 	return nil, nil
 }

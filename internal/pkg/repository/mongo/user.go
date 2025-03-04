@@ -39,7 +39,7 @@ func (r *User) GetByKey(ctx context.Context, key string) (*model.User, error) {
 	err := r.Collection(ctx).FindOne(ctx, bson.M{"_id": _id}).Decode(&m)
 	return &m, err
 }
-func (r *User) GetById(ctx context.Context, id int64) (*model.User, error) {
+func (r *User) GetById(ctx context.Context, id uint64) (*model.User, error) {
 	return nil, nil
 }
 func (r *User) GetByToken(ctx context.Context, token string) (*model.User, error) {
@@ -52,6 +52,6 @@ func (r *User) GetByPhone(ctx context.Context, phone string) (*model.User, error
 	err := r.Collection(ctx).FindOne(ctx, bson.M{"phone": phone}).Decode(&m)
 	return &m, err
 }
-func (r *User) UpdateToken(ctx context.Context, userId int64, token string) error {
+func (r *User) UpdateToken(ctx context.Context, userId uint64, token string) error {
 	return nil
 }

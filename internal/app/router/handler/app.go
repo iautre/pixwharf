@@ -1,4 +1,4 @@
-package controller
+package handler
 
 import (
 	"github.com/gin-gonic/gin"
@@ -8,31 +8,32 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 )
 
-type AppController struct{}
+type AppHandler struct{}
 
-func (a *AppController) List(ctx *gin.Context) {
+func (a *AppHandler) List(ctx *gin.Context) {
 	gowk.Success(ctx, nil)
 }
 
-func (a *AppController) Add(ctx *gin.Context) {
+func (a *AppHandler) Add(ctx *gin.Context) {
 	var params dto.AddAppParams
 	//获取参数
 	err := ctx.ShouldBind(&params)
 	if err != nil {
-		gowk.Panic(gowk.ERR, err)
+		ctx.Error(err)
+		return
 	}
 	var appService service.AppService
 	appService.CreateApp(ctx, &params)
 	gowk.Success(ctx, nil)
 }
 
-func (a *AppController) Status(ctx *gin.Context) {
+func (a *AppHandler) Status(ctx *gin.Context) {
 	appId := ctx.Param("appid")
 	var appService service.AppService
 	appService.UpdateStatus(ctx, appId, constant.DISABLE)
 	gowk.Success(ctx, nil)
 }
 
-func (ac *AppController) BindDriver(ctx *gin.Context) {
+func (ac *AppHandler) BindDriver(ctx *gin.Context) {
 	gowk.Success(ctx, nil)
 }

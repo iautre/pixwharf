@@ -1,4 +1,4 @@
-package controller
+package handler
 
 import (
 	"errors"
@@ -24,14 +24,14 @@ type FileRes struct {
 	Md5  string `json:"md5"`
 }
 
-type FileController struct {
+type FileHandler struct {
 }
 
-func NewFileController() *FileController {
-	return &FileController{}
+func NewFileHandler() *FileHandler {
+	return &FileHandler{}
 }
 
-func (c *FileController) Redirect(ctx *gin.Context) {
+func (c *FileHandler) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	var service service.FileService
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
@@ -60,23 +60,35 @@ func (c *FileController) Redirect(ctx *gin.Context) {
 }
 
 // 详细信息
-func (c *FileController) Info(ctx *gin.Context) {
+func (c *FileHandler) Info(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	var service service.FileService
-	file := service.GetInfo(ctx, key)
+	file, err := service.GetInfo(ctx, key)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
 	gowk.Success(ctx, file)
 }
 
-func (c *FileController) GetSTS(ctx *gin.Context) {
+func (c *FileHandler) GetSTS(ctx *gin.Context) {
 	var service service.FileService
-	sts := service.GetSTS(ctx)
+	sts, err := service.GetSTS(ctx)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
 	gowk.Success(ctx, sts)
 }
-func (c *FileController) Save(ctx *gin.Context) {
+func (c *FileHandler) Save(ctx *gin.Context) {
 	var dto dto.SaveFileParams
 	ctx.ShouldBind(&dto)
 	var service service.FileService
-	file := service.Save(ctx, &dto)
+	file, err := service.Save(ctx, &dto)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
 	fileRes := &FileRes{
 		Url:  fmt.Sprintf("%s/%s/1", conf.Server().Domain, file.GetKey()),
 		Name: file.Name,
@@ -88,7 +100,7 @@ func (c *FileController) Save(ctx *gin.Context) {
 }
 
 // 压缩处理文件
-func (c *FileController) Process(ctx *gin.Context) {
+func (c *FileHandler) Process(ctx *gin.Context) {
 	var dto dto.ProcessParams
 	ctx.ShouldBind(&dto)
 	var service service.FileService
@@ -96,25 +108,30 @@ func (c *FileController) Process(ctx *gin.Context) {
 	gowk.Success(ctx, nil)
 }
 
-func (c *FileController) List(ctx *gin.Context) {}
+func (c *FileHandler) List(ctx *gin.Context) {}
 
 // 删除
-func (c *FileController) Delete(ctx *gin.Context) {
+func (c *FileHandler) Delete(ctx *gin.Context) {
 	// var service service.FileService
 	// service.Delete(ctx, ctx.Param(constant.FILE_KEY))
 	gowk.Success(ctx, nil)
 }
 
 // 上传
-func (fc *FileController) Upload(ctx *gin.Context) {
+func (fc *FileHandler) Upload(ctx *gin.Context) {
 	var service service.FileService
 	ctx.ShouldBind(&service)
 	file, fh, err := ctx.Request.FormFile("file")
 	if err != nil {
-		gowk.Panic(gowk.ERR, err)
+		ctx.Error(err)
+		return
 	}
 	defer file.Close()
 	res, err := service.Upload(ctx, file, fh)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
 	fileRes := &FileRes{
 		Url:  fmt.Sprintf("%s/%s/1", conf.Server().Domain, res.GetKey()),
 		Name: res.Name,
@@ -126,11 +143,15 @@ func (fc *FileController) Upload(ctx *gin.Context) {
 }
 
 // 预览文件
-func (c *FileController) Preview(ctx *gin.Context) {
+func (c *FileHandler) Preview(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	tp := ctx.GetString(constant.IMAGE_PROCESS_TYPE)
 	var service service.FileService
-	size, mime, body := service.Get(ctx, key, tp)
+	size, mime, body, err := service.Get(ctx, key, tp)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
 	defer body.Close()
 	ctx.DataFromReader(200, size, mime, body, nil)
 }

@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/app/service"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/model"
@@ -15,13 +14,15 @@ func CheckAppMiddleware() gin.HandlerFunc {
 		key := ctx.Param("key")
 		secret := ctx.GetHeader("X-App-Secret")
 		if key == "" || secret == "" {
-			gowk.Panic(constant.ERR_APP_KEY)
+			ctx.Error(constant.ERR_APP_KEY)
+			return
 		}
 		//通过appkey获取应用信息
 		var appService service.AppService
 		app := appService.GetByKey(ctx, key)
 		if app.Secret != secret {
-			gowk.Panic(constant.ERR_APP_TOKEN)
+			ctx.Error(constant.ERR_APP_KEY)
+			return
 		}
 		//存放应用信息
 		ctx.Set(constant.CONTEXT_APP_KEY, app)

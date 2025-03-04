@@ -31,12 +31,15 @@ type FileService struct {
 	BizKey  string `param:"bizKey"`
 }
 
-func (s *FileService) GetSTS(ctx context.Context) *dto.STS {
+func (s *FileService) GetSTS(ctx context.Context) (*dto.STS, error) {
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs := s.GetFileSystem(driver)
+	fs, err := s.GetFileSystem(driver)
+	if err != nil {
+		return nil, err
+	}
 	sts, err := fs.GetSTS(ctx)
 	if err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return nil, err
 	}
 	return &dto.STS{
 		Provider:        driver.Provider,
@@ -47,24 +50,30 @@ func (s *FileService) GetSTS(ctx context.Context) *dto.STS {
 		Bucket:          driver.Bucket,
 		Region:          driver.Region,
 		Endpoint:        driver.Endpoint,
-	}
+	}, nil
 }
 
 // 通过第三方上传
-func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.File {
+func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) (*model.File, error) {
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs := s.GetFileSystem(driver)
-	fi := s.GetFileInfo(ctx, fs, dto.Path)
+	fs, err := s.GetFileSystem(driver)
+	if err != nil {
+		return nil, err
+	}
+	fi, err := s.GetFileInfo(ctx, fs, dto.Path)
+	if err != nil {
+		return nil, err
+	}
 	repository := repository.NewFileRepository()
 	//去重复，根据md5
 	hasFile, err := repository.GetByKey(ctx, fi.Md5)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return nil, err
 	}
 	if err == nil {
 		fs.Delete(ctx, []string{dto.Path})
-		return hasFile
+		return hasFile, nil
 	}
 	fileModel := model.NewFile(
 		app.UserId,
@@ -79,26 +88,26 @@ func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) *model.
 		dto.BizKey)
 	//移动文件
 	if err := fs.Move(ctx, dto.Path, fileModel.Path); err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return nil, err
 	}
 	//入库
 	if err := repository.Save(ctx, fileModel); err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return nil, err
 	}
 	//压缩处理
 	s.ProcessByType(ctx, fileModel)
-	return fileModel
+	return fileModel, nil
 }
 
 // 处理图片
-func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) {
+func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) error {
 	repository := repository.NewFileRepository()
 	var files []*model.File
 	//查询需要处理的
 	if dto.All {
 		allFiles, err := repository.All(ctx)
 		if err != nil {
-			gowk.Panic(gowk.NewError(err.Error()), err)
+			return err
 		}
 		files = allFiles
 	} else if len(dto.Ids) > 0 {
@@ -106,7 +115,7 @@ func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) {
 		for i, id := range dto.Ids {
 			file, err := repository.GetById(ctx, id)
 			if err != nil {
-				gowk.Panic(gowk.NewError(err.Error()), err)
+				return err
 			}
 			files[i] = file
 		}
@@ -115,7 +124,7 @@ func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) {
 		for i, key := range dto.Keys {
 			file, err := repository.GetByKey(ctx, key)
 			if err != nil {
-				gowk.Panic(gowk.NewError(err.Error()), err)
+				return err
 			}
 			files[i] = file
 		}
@@ -131,16 +140,13 @@ func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) {
 			}
 		}
 	}
+	return nil
 }
 
 // 获取文件信息
-func (s *FileService) GetInfo(ctx context.Context, key string) *model.File {
+func (s *FileService) GetInfo(ctx context.Context, key string) (*model.File, error) {
 	repository := repository.NewFileRepository()
-	file, err := repository.GetByKey(ctx, key)
-	if err != nil {
-		gowk.Panic(gowk.ERR_DBERR, err)
-	}
-	return file
+	return repository.GetByKey(ctx, key)
 }
 
 // GetRedirectUrl 重定向 retrun url 是否图片 err
@@ -186,28 +192,29 @@ func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {
 }
 
 // 初始化文件系统
-func (s *FileService) GetFileSystem(driver *model.Driver) driver.Handler {
+func (s *FileService) GetFileSystem(driver *model.Driver) (driver.Handler, error) {
 	fs, err := filesystem.NewFileSystem(driver)
 	if err != nil {
-		gowk.Panic(gowk.ERR, err)
+		return nil, err
 	}
-	return fs
+	return fs, nil
 }
-func (s *FileService) GetFileSystemById(ctx context.Context, driverId int64) (driver.Handler, *model.Driver) {
+func (s *FileService) GetFileSystemById(ctx context.Context, driverId uint64) (driver.Handler, *model.Driver, error) {
 	driverRepository := repository.NewDriverRepository()
 	driver, _ := driverRepository.GetById(context.TODO(), driverId)
-	return s.GetFileSystem(driver), driver
+	h, err := s.GetFileSystem(driver)
+	return h, driver, err
 }
 
 // return md5, mime
-func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path string) *model.FileInfo {
+func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path string) (*model.FileInfo, error) {
 	fi, err := fs.GetFileInfo(ctx, path)
 	if err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return nil, err
 	}
 	fileBody, err := fs.Get(ctx, path)
 	if err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return nil, err
 	}
 	defer fileBody.Close()
 	r := bufio.NewReader(fileBody)
@@ -217,7 +224,7 @@ func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path s
 		Mime: fi.Mime,
 		Md5:  hex.EncodeToString(h.Sum(nil)),
 		Size: fi.Size,
-	}
+	}, nil
 }
 
 // // 上传附件
@@ -246,39 +253,44 @@ func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multi
 
 func (s *FileService) PutFile(ctx context.Context, path string, file io.Reader) error {
 	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs := s.GetFileSystem(driver)
+	fs, err := s.GetFileSystem(driver)
+	if err != nil {
+		return err
+	}
 	return fs.Put(ctx, path, file)
 }
 
 // 获取
-func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, io.ReadCloser) {
+func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, io.ReadCloser, error) {
 	fileRepository := repository.NewFileRepository()
 	file, err := fileRepository.GetByKey(ctx, key)
 	if err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return 0, "", nil, err
 	}
 	driverRepository := repository.NewDriverRepository()
 	driver, err := driverRepository.GetById(ctx, file.DriverId)
 	if err != nil {
-		gowk.Panic(gowk.NewError(err.Error()), err)
+		return 0, "", nil, err
 	}
-	fs := s.GetFileSystem(driver)
+	fs, err := s.GetFileSystem(driver)
+	if err != nil {
+		return 0, "", nil, err
+	}
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
 		body, err := fs.Get(ctx, file.Path)
 		if err != nil {
-			gowk.Panic(gowk.NewError(err.Error()), err)
+			return 0, "", nil, err
 		}
-		return file.Size, file.Mime, body
+		return file.Size, file.Mime, body, nil
 	}
 	if process, ok := file.Process[tp]; ok {
 		body, err := fs.Get(ctx, process.Path)
 		if err != nil {
 			gowk.Panic(gowk.NewError(err.Error()), err)
 		}
-		return process.Size, process.Mime, body
+		return process.Size, process.Mime, body, nil
 	}
-	gowk.Panic(gowk.NewError(err.Error()), err)
-	return 0, "", nil
+	return 0, "", nil, err
 }
 
 // func (s *FileService) setImageInfo(ctx context.Context, file *model.File, mf io.Reader) {

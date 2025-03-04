@@ -10,9 +10,9 @@ RUN set -x \
     && go env -w GO111MODULE=on \
     # && go env -w GOPROXY=https://goproxy.cn,direct \
     && go env -w CGO_ENABLED=0 \
-    && go env -w GOOS=linux \
-    && go env -w GOPRIVATE=github.com/iautre/console \
-    && git config --global url."https://${GITHUB_USERNAME}:${GITHUB_ACCESS_TOKEN}@github.com/iautre/console".insteadOf "https://github.com/iautre/console"
+    && go env -w GOOS=linux
+#    && go env -w GOPRIVATE=github.com/iautre/console \
+#    && git config --global url."https://${GITHUB_USERNAME}:${GITHUB_ACCESS_TOKEN}@github.com/iautre/console".insteadOf "https://github.com/iautre/console"
 
 RUN set -x \
     ## -ldflags "-s -w"进新压缩

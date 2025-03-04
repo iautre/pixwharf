@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/app/middleware"
-	"github.com/iautre/imgcloud/internal/app/router/controller"
+	"github.com/iautre/imgcloud/internal/app/router/handler"
 )
 
 func Routers() *gin.Engine {
@@ -39,10 +39,10 @@ func Routers() *gin.Engine {
 	router.Static("/console", "./front/dist")
 	//自定义接口
 	var (
-		fileController   controller.FileController
-		appController    controller.AppController
-		userController   controller.UserController
-		driverController controller.DriverController
+		fileController   handler.FileController
+		appController    handler.AppController
+		userController   handler.UserController
+		driverController handler.DriverController
 	)
 	//注册和登录无需校验
 	router.POST("/api/login", userController.Login)
@@ -61,7 +61,7 @@ func Routers() *gin.Engine {
 		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDirverMiddleware(),
-		fileController.GetSTS,
+		fileContro.GetSTS,
 	)
 
 	router.POST("/sts/:key",
@@ -101,7 +101,7 @@ func Routers() *gin.Engine {
 		middleware.CheckDirverMiddleware(),
 		fileController.Upload)
 	api.POST("/file/process",
-		fileController.Process) //压缩处理
+		fileController.Process)                                  //压缩处理
 	api.DELETE("file/:name", fileController.Delete)              //删除文件
 	api.GET("/app", appController.List)                          //分页
 	api.POST("/app", appController.Add)                          //新增

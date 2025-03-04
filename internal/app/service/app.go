@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 
-	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 	"github.com/iautre/imgcloud/internal/pkg/model"
 	"github.com/iautre/imgcloud/internal/pkg/repository"
@@ -14,15 +13,12 @@ type AppService struct {
 }
 
 // 创建应用
-func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) *model.App {
+func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) (*model.App, error) {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
 	app := model.NewApp(user.Id, params.DriverId, params.Name, params.Dir, params.Description, false)
 	repository := repository.NewAppRepository()
 	err := repository.Save(ctx, app)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err)
-	}
-	return app
+	return app, err
 }
 
 // 更改状态
@@ -30,28 +26,16 @@ func (a *AppService) UpdateStatus(ctx context.Context, appId string, status type
 
 }
 
-func (as *AppService) GetByKey(ctx context.Context, key string) *model.App {
+func (as *AppService) GetByKey(ctx context.Context, key string) (*model.App, error) {
 	repository := repository.NewAppRepository()
-	app, err := repository.GetByKey(ctx, key)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err)
-	}
-	return app
+	return repository.GetByKey(ctx, key)
 }
 
-func (as *AppService) GetByUserId(ctx context.Context, userId int64) []*model.App {
+func (as *AppService) GetByUserId(ctx context.Context, userId uint64) ([]*model.App, error) {
 	repository := repository.NewAppRepository()
-	apps, err := repository.GetByUserId(ctx, userId)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err)
-	}
-	return apps
+	return repository.GetByUserId(ctx, userId)
 }
-func (as *AppService) GetUserDefault(ctx context.Context, userId int64) *model.App {
+func (as *AppService) GetUserDefault(ctx context.Context, userId uint64) (*model.App, error) {
 	repository := repository.NewAppRepository()
-	app, err := repository.GetUserDefault(ctx, userId)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err)
-	}
-	return app
+	return repository.GetUserDefault(ctx, userId)
 }

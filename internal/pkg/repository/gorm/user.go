@@ -17,7 +17,7 @@ func (r *User) GetByKey(ctx context.Context, key string) (*model.User, error) {
 	tx := gowk.DB(ctx).Where("key = ?", key).First(&d)
 	return &d, tx.Error
 }
-func (r *User) GetById(ctx context.Context, id int64) (*model.User, error) {
+func (r *User) GetById(ctx context.Context, id uint64) (*model.User, error) {
 	var d model.User
 	tx := gowk.DB(ctx).First(&d, id)
 	return &d, tx.Error
@@ -32,7 +32,7 @@ func (r *User) GetByPhone(ctx context.Context, phone string) (*model.User, error
 	tx := gowk.DB(ctx).Where("phone = ?", phone).First(&d)
 	return &d, tx.Error
 }
-func (r *User) UpdateToken(ctx context.Context, userId int64, token string) error {
+func (r *User) UpdateToken(ctx context.Context, userId uint64, token string) error {
 	tx := gowk.DB(ctx).Model(&model.User{}).Where("id = ?", userId).Updates(map[string]interface{}{"token": token, "last_login": gowk.Now()})
 	return tx.Error
 }

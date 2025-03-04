@@ -63,7 +63,7 @@ func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
 	return &m, tx.Error
 }
 
-func (r *File) GetById(ctx context.Context, id int64) (*model.File, error) {
+func (r *File) GetById(ctx context.Context, id uint64) (*model.File, error) {
 	var m model.File
 	tx := gowk.DB(ctx).First(&m, id)
 	if tx.Error != nil {

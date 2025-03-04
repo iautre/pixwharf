@@ -10,7 +10,7 @@ import (
 
 type DriverRepository interface {
 	Save(ctx context.Context, m *model.Driver) error
-	GetById(ctx context.Context, id int64) (*model.Driver, error)
+	GetById(ctx context.Context, id uint64) (*model.Driver, error)
 	GetByKey(ctx context.Context, key string) (*model.Driver, error)
 }
 

@@ -41,7 +41,7 @@ func (r *App) GetByKey(ctx context.Context, key string) (*model.App, error) {
 	err := r.Collection(ctx).FindOne(ctx, bson.M{"_id": _id}).Decode(&m)
 	return &m, err
 }
-func (r *App) GetByUserId(ctx context.Context, userId int64) ([]*model.App, error) {
+func (r *App) GetByUserId(ctx context.Context, userId uint64) ([]*model.App, error) {
 	cursor, err := r.Collection(ctx).Find(ctx, bson.M{"userId": userId})
 	if err != nil {
 		return nil, err
@@ -53,7 +53,7 @@ func (r *App) GetByUserId(ctx context.Context, userId int64) ([]*model.App, erro
 	}
 	return apps, err
 }
-func (r *App) GetUserDefault(ctx context.Context, userId int64) (*model.App, error) {
+func (r *App) GetUserDefault(ctx context.Context, userId uint64) (*model.App, error) {
 	var m model.App
 	err := r.Collection(ctx).FindOne(ctx, bson.M{"userId": userId, "name": constant.DEFAULT_APP_NAME}).Decode(&m)
 	return &m, err

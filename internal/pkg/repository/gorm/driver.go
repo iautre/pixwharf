@@ -35,7 +35,7 @@ func (r *Driver) GetByKey(ctx context.Context, key string) (*model.Driver, error
 	return &d, tx.Error
 }
 
-func (r *Driver) GetById(ctx context.Context, id int64) (*model.Driver, error) {
+func (r *Driver) GetById(ctx context.Context, id uint64) (*model.Driver, error) {
 	var d model.Driver
 	tx := gowk.DB(ctx).First(&d, id)
 	if tx.Error != nil {

@@ -10,7 +10,7 @@ import (
 type FileRepository interface {
 	Save(context.Context, *model.File) error
 	GetByKey(context.Context, string) (*model.File, error)
-	GetById(context.Context, int64) (*model.File, error)
+	GetById(context.Context, uint64) (*model.File, error)
 	All(context.Context) ([]*model.File, error)
 	Process(context.Context, *model.Process) error
 }

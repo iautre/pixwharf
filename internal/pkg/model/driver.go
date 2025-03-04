@@ -7,8 +7,8 @@ import (
 )
 
 type Driver struct {
-	Id           int64        `json:"id"`
-	UserId       int64        `json:"-"`
+	Id           uint64       `json:"id"`
+	UserId       uint64       `json:"-"`
 	Provider     string       `json:"provider"`
 	Bucket       string       `json:"bucket"`
 	Region       string       `json:"region"`
@@ -18,7 +18,7 @@ type Driver struct {
 	Secret       string       `json:"secret"`
 	Dir          string       `json:"dir"`
 	Style        string       `json:"style"`
-	AssumeRoleId int64        `json:"-"`
+	AssumeRoleId uint64       `json:"-"`
 	AssumeRole   *AssumeRole  `json:"assumeRole" gorm:"-"`
 	Status       types.Status `json:"status"`
 	Domain       string       `json:"domain"`
@@ -32,7 +32,7 @@ func (d *Driver) TableName() string {
 }
 
 type AssumeRole struct {
-	Id              int64  `json:"-"`
+	Id              uint64 `json:"-"`
 	DurationSeconds *int64 `json:"durationSeconds,omitempty"`
 	// ExternalId      *string `json:"externalId,omitempty"`
 	// Policy          *string `json:"policy,omitempty"`
@@ -45,7 +45,7 @@ func (d *AssumeRole) TableName() string {
 	return "driver_assume_role"
 }
 
-func NewDriver(userId int64, provider, bucket, endpoint, key, secret, style string, durationSeconds *int64, roleArn *string, roleSessionName *string) *Driver {
+func NewDriver(userId uint64, provider, bucket, endpoint, key, secret, style string, durationSeconds *int64, roleArn *string, roleSessionName *string) *Driver {
 	return &Driver{
 		UserId:   userId,
 		Provider: provider,

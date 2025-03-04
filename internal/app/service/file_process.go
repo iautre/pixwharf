@@ -22,7 +22,7 @@ type syncProcess struct {
 }
 type processData struct {
 	Ctx         context.Context
-	FileId      int64
+	FileId      uint64
 	ProcessType string
 	Reset       bool
 }
@@ -48,7 +48,7 @@ func (s *syncProcess) run() {
 		}()
 	}
 }
-func (s *syncProcess) Add(ctx context.Context, fileId int64, processType string, reset bool) {
+func (s *syncProcess) Add(ctx context.Context, fileId uint64, processType string, reset bool) {
 	s.processData <- &processData{
 		Ctx:         ctx,
 		FileId:      fileId,
@@ -61,7 +61,7 @@ type ProcessService struct {
 }
 
 // 处理（裁剪）
-func (s *ProcessService) Process(ctx context.Context, fileId int64, processType string, reset bool) error {
+func (s *ProcessService) Process(ctx context.Context, fileId uint64, processType string, reset bool) error {
 	//判断
 	fileRepository := repository.NewFileRepository()
 	file, err := fileRepository.GetById(ctx, fileId)
@@ -82,7 +82,10 @@ func (s *ProcessService) Process(ctx context.Context, fileId int64, processType 
 	//标记
 	fileRepository.Process(ctx, process)
 	var fileService FileService
-	fs, driver := fileService.GetFileSystemById(ctx, file.DriverId)
+	fs, driver, err := fileService.GetFileSystemById(ctx, file.DriverId)
+	if err != nil {
+		return err
+	}
 	if has && reset && file.Path != process.Path {
 		//删除旧文件
 		err := fs.Delete(ctx, []string{process.Path})

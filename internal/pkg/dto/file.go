@@ -23,6 +23,6 @@ type STS struct {
 
 type ProcessParams struct {
 	All  bool     `json:"all"`
-	Ids  []int64  `json:"ids"`
+	Ids  []uint64 `json:"ids"`
 	Keys []string `json:"keys"`
 }

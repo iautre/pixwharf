@@ -16,26 +16,18 @@ const CONTEXT_USER_KEY = "CONTEXT_USER_KEY"
 type UserService struct {
 }
 
-func (u *UserService) GetById(ctx context.Context, id int64) *model.User {
+func (u *UserService) GetById(ctx context.Context, id uint64) (*model.User, error) {
 	repository := repository.NewUserpRepository()
-	user, err := repository.GetById(ctx, id)
-	if err != nil {
-		gowk.Panic(gowk.NewError("用户不存在"), err)
-	}
-	return user
+	return repository.GetById(ctx, id)
 }
 
-func (u *UserService) GetByToken(ctx context.Context, token string) *model.User {
+func (u *UserService) GetByToken(ctx context.Context, token string) (*model.User, error) {
 	repository := repository.NewUserpRepository()
-	user, err := repository.GetByToken(ctx, token)
-	if err != nil {
-		gowk.Panic(gowk.NewError("认证失败"), err)
-	}
-	return user
+	return repository.GetByToken(ctx, token)
 }
 
 // 登录
-func (u *UserService) Login(ctx context.Context, params *dto.LoginParams) *model.User {
+func (u *UserService) Login(ctx context.Context, params *dto.LoginParams) (*model.User, error) {
 	//校验code和account
 	if params.Account != "13800138000" || params.Code != "0000000" {
 		gowk.Panic(gowk.NewError("账号或密码错误"), errors.New("账号或密码错误"))
@@ -43,24 +35,24 @@ func (u *UserService) Login(ctx context.Context, params *dto.LoginParams) *model
 	repository := repository.NewUserpRepository()
 	user, err := repository.GetByPhone(ctx, params.Account)
 	if err != nil {
-		gowk.Panic(gowk.NewError("登陆失败2"), err)
+		return nil, err
 	}
 	err = repository.UpdateToken(ctx, user.Id, user.Token)
 	if err != nil {
-		gowk.Panic(gowk.NewError("登陆失败"), err)
+		return nil, err
 	}
-	return user
+	return user, nil
 }
 
 // 注册
-func (u *UserService) Register(ctx *gin.Context, params *dto.RegisterParams) *model.User {
+func (u *UserService) Register(ctx *gin.Context, params *dto.RegisterParams) (*model.User, error) {
 	//检测是否存在
 	//创建用户
 	user := model.NewUser(params.Phone, "", params.Name)
 	repository := repository.NewUserpRepository()
 	err := repository.Save(ctx, user)
 	if err != nil {
-		gowk.Panic(gowk.ERR, err)
+		return nil, err
 	}
 	// //创建默认应用
 	// ctx.Set(CONTEXT_USER_KEY, user)
@@ -72,5 +64,5 @@ func (u *UserService) Register(ctx *gin.Context, params *dto.RegisterParams) *mo
 	// app := appService.CreateApp(ctx, appParams)
 	// user.Apps = []*model.App{app}
 	//返回token
-	return user
+	return user, nil
 }

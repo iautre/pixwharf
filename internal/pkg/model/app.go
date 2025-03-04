@@ -8,9 +8,9 @@ import (
 )
 
 type App struct {
-	Id          int64        `json:"id"`
-	UserId      int64        `json:"-" gorm:"column:user_id"`
-	DriverId    int64        `json:"-" gorm:"column:driver_id"`
+	Id          uint64       `json:"id"`
+	UserId      uint64       `json:"-" gorm:"column:user_id"`
+	DriverId    uint64       `json:"-" gorm:"column:driver_id"`
 	Driver      *Driver      `json:"-" gorm:"-"`
 	Name        string       `json:"name"` //用户默认应用名default
 	Dir         string       `json:"dir"`
@@ -27,7 +27,7 @@ func (a *App) TableName() string {
 	return "app"
 }
 
-func NewApp(userId int64, driverId int64, name, dir, description string, isMain bool) *App {
+func NewApp(userId uint64, driverId uint64, name, dir, description string, isMain bool) *App {
 	return &App{
 		UserId:      userId,
 		DriverId:    driverId,

@@ -10,7 +10,7 @@ import (
 )
 
 type File struct {
-	Id       int64               `json:"id"`
+	Id       uint64              `json:"id"`
 	Key      string              `json:"key"`
 	Mime     string              `json:"mime"`
 	Name     string              `json:"name" `
@@ -23,9 +23,9 @@ type File struct {
 	Sha256   string              `json:"sha256"`
 	Size     int64               `json:"size"`
 	Process  map[string]*Process `json:"process" gorm:"-"` // type:Process
-	UserId   int64               `json:"userId"`
-	AppId    int64               `json:"appId"`
-	DriverId int64               `json:"driverId"`
+	UserId   uint64              `json:"userId"`
+	AppId    uint64              `json:"appId"`
+	DriverId uint64              `json:"driverId"`
 	Used     []*Biz              `json:"used" gorm:"-"`
 	Created  *gowk.Time          `json:"created"`
 	Deleted  *gowk.Time          `json:"deleted,omitempty"`
@@ -37,8 +37,8 @@ func (f *File) TableName() string {
 }
 
 type Biz struct {
-	Id     int64  `json:"-"`
-	FileId int64  `json:"-"`
+	Id     uint64 `json:"-"`
+	FileId uint64 `json:"-"`
 	Name   string `json:"bizName"`
 	Key    string `json:"bizKey"`
 }
@@ -48,8 +48,8 @@ func (f *Biz) TableName() string {
 }
 
 type Process struct {
-	Id      int64      `json:"-"`
-	FileId  int64      `json:"-" `
+	Id      uint64     `json:"-"`
+	FileId  uint64     `json:"-" `
 	Type    string     `json:"type"`
 	Size    int64      `json:"size"`
 	Name    string     `json:"name"`
@@ -105,7 +105,7 @@ type FileInfo struct {
 	Md5  string `json:"md5"`
 }
 
-func NewFile(userId, appId, driverId int64, dir, fileName string, md5 string, mime string, size int64, bizName, bizKey string) *File {
+func NewFile(userId, appId, driverId uint64, dir, fileName string, md5 string, mime string, size int64, bizName, bizKey string) *File {
 	//文件保存路径不包括驱动和应用的路径
 	created := gowk.Now()
 	name := fileName

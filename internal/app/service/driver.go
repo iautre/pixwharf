@@ -3,8 +3,6 @@ package service
 import (
 	"context"
 
-	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 	"github.com/iautre/imgcloud/internal/pkg/model"
 	"github.com/iautre/imgcloud/internal/pkg/repository"
@@ -12,22 +10,16 @@ import (
 
 type DriverService struct{}
 
-func (s *DriverService) CreateDriver(ctx context.Context, params *dto.AddDriverParams) *model.Driver {
+func (s *DriverService) CreateDriver(ctx context.Context, params *dto.AddDriverParams) (*model.Driver, error) {
 	user := ctx.Value(CONTEXT_USER_KEY).(*model.User)
 	driver := model.NewDriver(user.Id, params.Provider, params.Bucket, params.Endpoint, params.Key, params.Secret, params.Style, params.DurationSeconds, params.RoleArn, params.RoleSessionName)
 	repository := repository.NewDriverRepository()
 	err := repository.Save(ctx, driver)
-	if err != nil {
-		gowk.Panic(gowk.ERR, err)
-	}
-	return driver
+	return driver, err
 }
 
-func (ds *DriverService) GetById(ctx context.Context, id int64) *model.Driver {
+func (ds *DriverService) GetById(ctx context.Context, id uint64) (*model.Driver, error) {
 	repository := repository.NewDriverRepository()
 	driver, err := repository.GetById(ctx, id)
-	if err != nil {
-		gowk.Panic(constant.ERR_NO_DRIVER, err)
-	}
-	return driver
+	return driver, err
 }
