@@ -4,8 +4,7 @@ interface AppState {
     list?: Array<string>
 }
 
-const useAppStore = defineStore({
-  id: 'app',
+const useAppStore = defineStore('app',{
   state: (): AppState => ({
     list: undefined
   }),

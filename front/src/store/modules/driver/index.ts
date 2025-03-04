@@ -5,8 +5,7 @@ interface DriverState {
     STSToken?: STSToken
 }
 
-const useDriverStore = defineStore({
-  id: 'driver',
+const useDriverStore = defineStore('driver',{
   state: (): DriverState => ({
     STSToken: undefined
   }),

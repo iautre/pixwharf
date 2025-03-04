@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import OSS from 'ali-oss'
 import useDriverStore from '@/store/modules/driver'
 import { FileItem } from '@arco-design/web-vue'
@@ -15,8 +14,7 @@ interface FileState {
 }
 
 
-const useFileStore = defineStore({
-    id: 'file',
+const useFileStore = defineStore('file',{
     state: (): FileState => ({
         OSSClient: undefined,
         dir: undefined,

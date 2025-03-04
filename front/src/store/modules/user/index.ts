@@ -9,8 +9,7 @@ interface UserState {
   loginVisible: boolean,
   loginLoading: boolean,
 }
-const useUserStore = defineStore({
-  id: 'user',
+const useUserStore = defineStore('user',{
   state: (): UserState => ({
     // token: Storage.get('token', null),
     token: undefined,

@@ -4,8 +4,7 @@ export interface MenuState {
     currentKey: string,
   }
 
-const useMenuStore = defineStore({
-  id: 'menu',
+const useMenuStore = defineStore('menu',{
   state: (): MenuState => ({
     currentKey: 'home',
   }),
