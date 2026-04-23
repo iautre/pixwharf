@@ -1,13 +1,10 @@
 import axios from 'axios'
-import {LoginInfo, LoginParams, UserInfo} from '@/types/user'
+import type { LoginParams, LoginInfo } from '@/types/user'
 
-
-export function getUserInfo() {
-    // 通过传递泛型，以获得完整的类型提示。
-    return axios.post<UserInfo>('/api/user/info')
+export function login(data: LoginParams) {
+  return axios.post<LoginInfo>('/api/auth/login', data)
 }
 
-export function login(data: LoginParams){
-    // 通过传递泛型，以获得完整的类型提示。
-    return axios.post<LoginInfo>('/api/login', data)
+export function getUserInfo() {
+  return axios.get('/api/user')
 }

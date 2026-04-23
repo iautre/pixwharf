@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
-	"errors"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -15,7 +14,6 @@ import (
 	"path"
 	"strings"
 
-	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/dto"
 	"github.com/iautre/imgcloud/internal/pkg/filesystem"
@@ -23,7 +21,6 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/model"
 	"github.com/iautre/imgcloud/internal/pkg/repository"
 	_ "golang.org/x/image/bmp"
-	"gorm.io/gorm"
 )
 
 type FileService struct {
@@ -32,8 +29,8 @@ type FileService struct {
 }
 
 func (s *FileService) GetSTS(ctx context.Context) (*dto.STS, error) {
-	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs, err := s.GetFileSystem(driver)
+	d := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	fs, err := s.GetFileSystem(d)
 	if err != nil {
 		return nil, err
 	}
@@ -42,100 +39,113 @@ func (s *FileService) GetSTS(ctx context.Context) (*dto.STS, error) {
 		return nil, err
 	}
 	return &dto.STS{
-		Provider:        driver.Provider,
-		Dir:             *driver.AssumeRole.Dir,
+		Provider:        d.Provider,
+		Dir:             *d.AssumeRole.Dir,
 		AccessKeyId:     sts.AccessKeyId,
 		AccessKeySecret: sts.AccessKeySecret,
 		StsToken:        sts.StsToken,
-		Bucket:          driver.Bucket,
-		Region:          driver.Region,
-		Endpoint:        driver.Endpoint,
+		Bucket:          d.Bucket,
+		Region:          d.Region,
+		Endpoint:        d.Endpoint,
 	}, nil
 }
 
-// 通过第三方上传
-func (s *FileService) Save(ctx context.Context, dto *dto.SaveFileParams) (*model.File, error) {
+// Save 处理第三方（前端直传 OSS 后）回调保存文件
+func (s *FileService) Save(ctx context.Context, params *dto.SaveFileParams) (*model.File, error) {
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
-	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs, err := s.GetFileSystem(driver)
+	d := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	fs, err := s.GetFileSystem(d)
 	if err != nil {
 		return nil, err
 	}
-	fi, err := s.GetFileInfo(ctx, fs, dto.Path)
+	fi, err := s.GetFileInfo(ctx, fs, params.Path)
 	if err != nil {
 		return nil, err
 	}
-	repository := repository.NewFileRepository()
-	//去重复，根据md5
-	hasFile, err := repository.GetByKey(ctx, fi.Md5)
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, err
+	repo := repository.NewFileRepository()
+
+	// 从 DTO 组装 EXIF meta（有任意字段则记录）
+	var exifMeta *model.ExifMeta
+	if params.Make != "" || params.Model != "" || params.FNumber != "" ||
+		params.ExposureTime != "" || params.ISO != 0 || params.FocalLength != "" ||
+		params.Latitude != 0 || params.Longitude != 0 || params.DateTaken != "" {
+		exifMeta = &model.ExifMeta{
+			Make:         params.Make,
+			Model:        params.Model,
+			LensModel:    params.LensModel,
+			Software:     params.Software,
+			FNumber:      params.FNumber,
+			ExposureTime: params.ExposureTime,
+			ISO:          params.ISO,
+			FocalLength:  params.FocalLength,
+			DateTaken:    params.DateTaken,
+			Latitude:     params.Latitude,
+			Longitude:    params.Longitude,
+			Altitude:     params.Altitude,
+			Width:        params.ImgWidth,
+			Height:       params.ImgHeight,
+		}
 	}
-	if err == nil {
-		fs.Delete(ctx, []string{dto.Path})
-		return hasFile, nil
+
+	// 按 MD5 去重：若已存在且没有 meta，则补写 meta
+	existing, err := repo.GetByKey(ctx, fi.Md5)
+	if err == nil && existing != nil {
+		fs.Delete(ctx, []string{params.Path})
+		if existing.Meta == nil && exifMeta != nil {
+			existing.Meta = exifMeta
+			_ = repo.Save(ctx, existing)
+		}
+		return existing, nil
 	}
+
 	fileModel := model.NewFile(
-		app.UserId,
-		app.Id,
-		driver.Id,
-		path.Join(driver.Dir, app.Dir),
-		dto.Name,
-		fi.Md5,
-		dto.Mime,
-		fi.Size,
-		dto.BizName,
-		dto.BizKey)
-	//移动文件
-	if err := fs.Move(ctx, dto.Path, fileModel.Path); err != nil {
+		app.UserId, app.Id, d.Id,
+		path.Join(d.Dir, app.Dir),
+		params.Name, fi.Md5, params.Mime, fi.Size,
+		params.BizName, params.BizKey)
+	fileModel.Meta = exifMeta
+	if err := fs.Move(ctx, params.Path, fileModel.Path); err != nil {
 		return nil, err
 	}
-	//入库
-	if err := repository.Save(ctx, fileModel); err != nil {
+	if err := repo.Save(ctx, fileModel); err != nil {
 		return nil, err
 	}
-	//压缩处理
 	s.ProcessByType(ctx, fileModel)
 	return fileModel, nil
 }
 
-// 处理图片
-func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) error {
-	repository := repository.NewFileRepository()
+// Process 批量触发图片压缩处理
+func (s *FileService) Process(ctx context.Context, params *dto.ProcessParams) error {
+	repo := repository.NewFileRepository()
 	var files []*model.File
-	//查询需要处理的
-	if dto.All {
-		allFiles, err := repository.All(ctx)
+	if params.All {
+		all, err := repo.All(ctx)
 		if err != nil {
 			return err
 		}
-		files = allFiles
-	} else if len(dto.Ids) > 0 {
-		files = make([]*model.File, len(dto.Ids))
-		for i, id := range dto.Ids {
-			file, err := repository.GetById(ctx, id)
+		files = all
+	} else if len(params.Ids) > 0 {
+		for _, id := range params.Ids {
+			f, err := repo.GetById(ctx, id)
 			if err != nil {
 				return err
 			}
-			files[i] = file
+			files = append(files, f)
 		}
-	} else if len(dto.Keys) > 0 {
-		files = make([]*model.File, len(dto.Keys))
-		for i, key := range dto.Keys {
-			file, err := repository.GetByKey(ctx, key)
+	} else if len(params.Keys) > 0 {
+		for _, key := range params.Keys {
+			f, err := repo.GetByKey(ctx, key)
 			if err != nil {
 				return err
 			}
-			files[i] = file
+			files = append(files, f)
 		}
 	}
-	if len(files) > 0 {
-		for _, file := range files {
-			if strings.HasPrefix(file.Mime, "image/") {
-				for tp := range constant.PROCESS_TYPE {
-					if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
-						defaultSyncProcess.Add(ctx, file.Id, tp, true)
-					}
+	for _, file := range files {
+		if strings.HasPrefix(file.Mime, "image/") {
+			for tp := range constant.PROCESS_TYPE {
+				if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
+					defaultSyncProcess.Add(ctx, file.Id, tp, true)
 				}
 			}
 		}
@@ -143,46 +153,51 @@ func (s *FileService) Process(ctx context.Context, dto *dto.ProcessParams) error
 	return nil
 }
 
-// 获取文件信息
+// GetInfo 获取文件详情
 func (s *FileService) GetInfo(ctx context.Context, key string) (*model.File, error) {
-	repository := repository.NewFileRepository()
-	return repository.GetByKey(ctx, key)
+	return repository.NewFileRepository().GetByKey(ctx, key)
 }
 
-// GetRedirectUrl 重定向 retrun url 是否图片 err
+// Delete 删除文件（软删除）
+func (s *FileService) Delete(ctx context.Context, key string) error {
+	return repository.NewFileRepository().Delete(ctx, key)
+}
+
+// UpdateMeta 更新文件的备注和标签
+func (s *FileService) UpdateMeta(ctx context.Context, key string, remark string, tags []string) error {
+	return repository.NewFileRepository().UpdateMeta(ctx, key, remark, tags)
+}
+
+// GetRedirectUrl 获取文件访问 URL，支持图片处理类型
 func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool, error) {
-	fileRepository := repository.NewFileRepository()
-	file, err := fileRepository.GetByKey(ctx, key)
+	fileRepo := repository.NewFileRepository()
+	file, err := fileRepo.GetByKey(ctx, key)
 	if err != nil {
 		return "", false, err
 	}
-	driverRepository := repository.NewDriverRepository()
-	driver, err := driverRepository.GetById(ctx, file.DriverId)
+	d, err := repository.NewDriverRepository().GetById(ctx, file.DriverId)
 	if err != nil {
 		return "", false, err
 	}
-	fileUrl, _ := url.JoinPath(driver.Cdn, file.Path)
+	fileUrl, _ := url.JoinPath(d.Cdn, file.Path)
 	if strings.ToLower(file.Ext) == ".mp4" {
 		return fileUrl, false, nil
 	}
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
 		return fileUrl, true, nil
 	}
-	//如果没有压缩，直接返回原图片路径
 	if len(file.Process) == 0 {
-		//压缩处理
 		s.ProcessByType(ctx, file)
 		return fileUrl, true, nil
 	}
-	//有匹配的图片，压缩图片
 	if process, ok := file.Process[tp]; ok {
-		processUrl, _ := url.JoinPath(driver.Cdn, process.Path)
+		processUrl, _ := url.JoinPath(d.Cdn, process.Path)
 		return processUrl, true, nil
 	}
-	//返回原图
 	return fileUrl, true, nil
 }
 
+// ProcessByType 异步触发文件压缩处理
 func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {
 	for tp := range constant.PROCESS_TYPE {
 		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
@@ -191,35 +206,35 @@ func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {
 	}
 }
 
-// 初始化文件系统
-func (s *FileService) GetFileSystem(driver *model.Driver) (driver.Handler, error) {
-	fs, err := filesystem.NewFileSystem(driver)
-	if err != nil {
-		return nil, err
-	}
-	return fs, nil
-}
-func (s *FileService) GetFileSystemById(ctx context.Context, driverId uint64) (driver.Handler, *model.Driver, error) {
-	driverRepository := repository.NewDriverRepository()
-	driver, _ := driverRepository.GetById(context.TODO(), driverId)
-	h, err := s.GetFileSystem(driver)
-	return h, driver, err
+// GetFileSystem 根据驱动配置获取文件系统实例
+func (s *FileService) GetFileSystem(d *model.Driver) (driver.Handler, error) {
+	return filesystem.NewFileSystem(d)
 }
 
-// return md5, mime
-func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path string) (*model.FileInfo, error) {
-	fi, err := fs.GetFileInfo(ctx, path)
+func (s *FileService) GetFileSystemById(ctx context.Context, driverId uint64) (driver.Handler, *model.Driver, error) {
+	d, err := repository.NewDriverRepository().GetById(ctx, driverId)
+	if err != nil {
+		return nil, nil, err
+	}
+	h, err := s.GetFileSystem(d)
+	return h, d, err
+}
+
+// GetFileInfo 从 OSS 获取文件元数据并计算 MD5
+func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, filePath string) (*model.FileInfo, error) {
+	fi, err := fs.GetFileInfo(ctx, filePath)
 	if err != nil {
 		return nil, err
 	}
-	fileBody, err := fs.Get(ctx, path)
+	body, err := fs.Get(ctx, filePath)
 	if err != nil {
 		return nil, err
 	}
-	defer fileBody.Close()
-	r := bufio.NewReader(fileBody)
+	defer body.Close()
 	h := md5.New()
-	io.Copy(h, r)
+	if _, err := io.Copy(h, bufio.NewReader(body)); err != nil {
+		return nil, err
+	}
 	return &model.FileInfo{
 		Mime: fi.Mime,
 		Md5:  hex.EncodeToString(h.Sum(nil)),
@@ -227,52 +242,64 @@ func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, path s
 	}, nil
 }
 
-// // 上传附件
+// Upload 服务端直接上传文件，计算真实 MD5 后去重
 func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multipart.FileHeader) (*model.File, error) {
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
-	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	d := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+
+	// 计算 MD5（先读文件内容）
+	h := md5.New()
+	if _, err := io.Copy(h, mf); err != nil {
+		return nil, err
+	}
+	fileMd5 := hex.EncodeToString(h.Sum(nil))
+	// 复位 reader 以便后续上传
+	if seeker, ok := mf.(io.Seeker); ok {
+		if _, err := seeker.Seek(0, io.SeekStart); err != nil {
+			return nil, err
+		}
+	}
+
+	// 按 MD5 去重
+	repo := repository.NewFileRepository()
+	existing, err := repo.GetByKey(ctx, fileMd5)
+	if err == nil && existing != nil {
+		return existing, nil
+	}
+
 	fileMime := head.Header.Get("Content-Type")
-	fileModel := model.NewFile(app.UserId, app.Id, driver.Id, driver.Dir, head.Filename, "md5", fileMime, head.Size, s.BizName, s.BizKey)
-	//上传图片
+	fileModel := model.NewFile(app.UserId, app.Id, d.Id, d.Dir,
+		head.Filename, fileMd5, fileMime, head.Size, s.BizName, s.BizKey)
+
 	if err := s.PutFile(ctx, fileModel.Path, mf); err != nil {
 		return nil, err
 	}
-	//入库
-	repository := repository.NewFileRepository()
-	if err := repository.Save(ctx, fileModel); err != nil {
+	if err := repo.Save(ctx, fileModel); err != nil {
 		return nil, err
 	}
-	//压缩处理
-	for tp := range constant.PROCESS_TYPE {
-		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
-			defaultSyncProcess.Add(ctx, fileModel.Id, tp, false)
-		}
-	}
+	s.ProcessByType(ctx, fileModel)
 	return fileModel, nil
 }
 
-func (s *FileService) PutFile(ctx context.Context, path string, file io.Reader) error {
-	driver := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
-	fs, err := s.GetFileSystem(driver)
+func (s *FileService) PutFile(ctx context.Context, filePath string, file io.Reader) error {
+	d := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
+	fs, err := s.GetFileSystem(d)
 	if err != nil {
 		return err
 	}
-	return fs.Put(ctx, path, file)
+	return fs.Put(ctx, filePath, file)
 }
 
-// 获取
 func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, io.ReadCloser, error) {
-	fileRepository := repository.NewFileRepository()
-	file, err := fileRepository.GetByKey(ctx, key)
+	file, err := repository.NewFileRepository().GetByKey(ctx, key)
 	if err != nil {
 		return 0, "", nil, err
 	}
-	driverRepository := repository.NewDriverRepository()
-	driver, err := driverRepository.GetById(ctx, file.DriverId)
+	d, err := repository.NewDriverRepository().GetById(ctx, file.DriverId)
 	if err != nil {
 		return 0, "", nil, err
 	}
-	fs, err := s.GetFileSystem(driver)
+	fs, err := s.GetFileSystem(d)
 	if err != nil {
 		return 0, "", nil, err
 	}
@@ -286,81 +313,19 @@ func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, i
 	if process, ok := file.Process[tp]; ok {
 		body, err := fs.Get(ctx, process.Path)
 		if err != nil {
-			gowk.Panic(gowk.NewError(err.Error()), err)
+			return 0, "", nil, err
 		}
 		return process.Size, process.Mime, body, nil
 	}
-	return 0, "", nil, err
+	body, err := fs.Get(ctx, file.Path)
+	if err != nil {
+		return 0, "", nil, err
+	}
+	return file.Size, file.Mime, body, nil
 }
 
-// func (s *FileService) setImageInfo(ctx context.Context, file *model.File, mf io.Reader) {
-// 	imgConf, _, err := image.DecodeConfig(mf)
-// 	if err == nil {
-// 		file.Width = imgConf.Width
-// 		file.Height = imgConf.Height
-// 	}
-// 	// mf.Seek(0, 0)
-// }
+// List 获取文件列表
+func (s *FileService) List(ctx context.Context) ([]*model.File, error) {
+	return repository.NewFileRepository().All(ctx)
+}
 
-// func (s *FileService) toWebp(ctx context.Context, fileModel *model.File, mf multipart.File) {
-// 	// img, _, err := image.Decode(mf)
-// 	// if err != nil {
-// 	// 	log.Error(ctx, err.Error(), err)
-// 	// }
-// 	// r, w := io.Pipe()
-// 	// defer r.Close()
-// 	// go func() {
-// 	// 	defer w.Close()
-// 	// 	if err = webp.Encode(w, img, &webp.Options{
-// 	// 		Quality: 80,
-// 	// 	}); err != nil {
-// 	// 		log.Error(ctx, err.Error(), err)
-// 	// 	}
-// 	// }()
-// 	// if err := s.PutFile(ctx, fileModel.Webp, r); err != nil {
-// 	// 	gowk.Panic(gowk.NewError(err.Error()), err)
-// 	// }
-// }
-
-// func (s *FileService) toWebpWithTemp(ctx context.Context, fileModel *model.File, mf multipart.File) {
-// 	// img, _, err := image.Decode(mf)
-// 	// if err != nil {
-// 	// 	log.Error(ctx, err.Error(), err)
-// 	// }
-// 	// file, err := os.CreateTemp("", "multipart-to-webp-")
-// 	// if err != nil {
-// 	// 	gowk.Panic(gowk.NewError(err.Error()), err)
-// 	// }
-// 	// defer file.Close()
-// 	// if err = webp.Encode(file, img, &webp.Options{
-// 	// 	Quality: 80,
-// 	// }); err != nil {
-// 	// 	gowk.Panic(gowk.NewError(err.Error()), err)
-// 	// }
-// 	// file.Seek(0, 0)
-// 	// if err := s.PutFile(ctx, fileModel.Webp, file); err != nil {
-// 	// 	gowk.Panic(gowk.NewError(err.Error()), err)
-// 	// }
-// }
-
-// func (s *FileService) setHash(ctx context.Context, file *model.File, mf multipart.File) error {
-// 	ha := sha256.New()
-// 	for {
-// 		buf := make([]byte, 1024*1024)
-// 		bytesRead, err := mf.Read(buf)
-// 		if err != nil {
-// 			if err != io.EOF {
-// 				return err
-// 			}
-// 			break
-// 		}
-// 		if bytesRead == 0 {
-// 			break
-// 		}
-// 		ha.Write(buf)
-// 	}
-// 	//复位指针
-// 	mf.Seek(0, 0)
-// 	file.Sha256 = hex.EncodeToString(ha.Sum(nil))
-// 	return nil
-// }

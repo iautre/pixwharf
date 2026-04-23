@@ -3,29 +3,43 @@ package handler
 import (
 	"errors"
 	"fmt"
-	"github.com/iautre/gowk/conf"
-	"gorm.io/gorm"
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/app/service"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/dto"
+	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/jackc/pgx/v5"
 )
 
-// var imgexts [4]string = [4]string{"jpeg", "jgp", "png", ""}
-
 type FileRes struct {
-	Key  string `json:"key"`
-	Url  string `json:"url"`
-	Name string `json:"name"`
-	Size int64  `json:"size"`
-	Md5  string `json:"md5"`
+	Key     string          `json:"key"`
+	Url     string          `json:"url"`
+	Name    string          `json:"name"`
+	Size    int64           `json:"size"`
+	Md5     string          `json:"md5"`
+	Mime    string          `json:"mime,omitempty"`
+	Width   int             `json:"width,omitempty"`
+	Height  int             `json:"height,omitempty"`
+	Created string          `json:"created,omitempty"`
+	Remark  string          `json:"remark,omitempty"`
+	Tags    []string        `json:"tags"`
+	Meta    *model.ExifMeta `json:"meta,omitempty"`
 }
 
-type FileHandler struct {
+// buildFileUrl 构造文件访问 URL，优先取 SERVER_DOMAIN 环境变量，否则用 p1.example.com
+func buildFileUrl(key string) string {
+	domain := os.Getenv("SERVER_DOMAIN")
+	if domain == "" {
+		domain = "https://p1.example.com"
+	}
+	return fmt.Sprintf("%s/%s/1", domain, key)
 }
+
+type FileHandler struct{}
 
 func NewFileHandler() *FileHandler {
 	return &FileHandler{}
@@ -33,37 +47,35 @@ func NewFileHandler() *FileHandler {
 
 func (c *FileHandler) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
-	var service service.FileService
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
-	url, isImg, err := service.GetRedirectUrl(ctx, key, tp)
+	var svc service.FileService
+	fileUrl, isImg, err := svc.GetRedirectUrl(ctx, key, tp)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			ctx.Status(http.StatusNotFound)
-			ctx.Abort()
+		if errors.Is(err, pgx.ErrNoRows) {
+			ctx.AbortWithStatus(http.StatusNotFound)
 			return
 		}
-		ctx.Status(http.StatusBadRequest)
-		ctx.Abort()
+		ctx.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
 	if !isImg {
-		ctx.Redirect(http.StatusFound, url)
+		ctx.Redirect(http.StatusFound, fileUrl)
 		ctx.Abort()
 		return
 	}
 	other := ctx.MustGet(constant.IMAGE_PROCESS_TYPE_OTHER)
-	if other != "" {
-		other = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, other)
+	otherStr := ""
+	if s, ok := other.(string); ok && s != "" {
+		otherStr = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, s)
 	}
-	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s", url, other))
+	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s", fileUrl, otherStr))
 	ctx.Abort()
 }
 
-// 详细信息
 func (c *FileHandler) Info(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
-	var service service.FileService
-	file, err := service.GetInfo(ctx, key)
+	var svc service.FileService
+	file, err := svc.GetInfo(ctx, key)
 	if err != nil {
 		ctx.Error(err)
 		return
@@ -72,82 +84,155 @@ func (c *FileHandler) Info(ctx *gin.Context) {
 }
 
 func (c *FileHandler) GetSTS(ctx *gin.Context) {
-	var service service.FileService
-	sts, err := service.GetSTS(ctx)
+	var svc service.FileService
+	sts, err := svc.GetSTS(ctx)
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
 	gowk.Success(ctx, sts)
 }
+
 func (c *FileHandler) Save(ctx *gin.Context) {
-	var dto dto.SaveFileParams
-	ctx.ShouldBind(&dto)
-	var service service.FileService
-	file, err := service.Save(ctx, &dto)
+	var params dto.SaveFileParams
+	if err := ctx.ShouldBind(&params); err != nil {
+		ctx.Error(err)
+		return
+	}
+	var svc service.FileService
+	file, err := svc.Save(ctx, &params)
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
-	fileRes := &FileRes{
-		Url:  fmt.Sprintf("%s/%s/1", conf.Server().Domain, file.GetKey()),
+	gowk.Success(ctx, &FileRes{
+		Url:  buildFileUrl(file.GetKey()),
 		Name: file.Name,
 		Size: file.Size,
 		Key:  file.GetKey(),
 		Md5:  file.Md5,
-	}
-	gowk.Success(ctx, fileRes)
+	})
 }
 
-// 压缩处理文件
 func (c *FileHandler) Process(ctx *gin.Context) {
-	var dto dto.ProcessParams
-	ctx.ShouldBind(&dto)
-	var service service.FileService
-	service.Process(ctx, &dto)
+	var params dto.ProcessParams
+	if err := ctx.ShouldBind(&params); err != nil {
+		ctx.Error(err)
+		return
+	}
+	var svc service.FileService
+	if err := svc.Process(ctx, &params); err != nil {
+		ctx.Error(err)
+		return
+	}
 	gowk.Success(ctx, nil)
 }
 
-func (c *FileHandler) List(ctx *gin.Context) {}
+func (c *FileHandler) List(ctx *gin.Context) {
+	var svc service.FileService
+	files, err := svc.List(ctx)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
+	res := make([]*FileRes, 0, len(files))
+	for _, f := range files {
+		r := &FileRes{
+			Key:    f.GetKey(),
+			Url:    buildFileUrl(f.GetKey()),
+			Name:   f.Name,
+			Size:   f.Size,
+			Md5:    f.Md5,
+			Mime:   f.Mime,
+			Width:  f.Width,
+			Height: f.Height,
+			Remark: f.Remark,
+			Tags:   f.Tags,
+			Meta:   f.Meta,
+		}
+		if f.Created != nil {
+			r.Created = f.Created.Format("2006-01-02 15:04:05")
+		}
+		res = append(res, r)
+	}
+	gowk.Success(ctx, res)
+}
 
-// 删除
 func (c *FileHandler) Delete(ctx *gin.Context) {
-	// var service service.FileService
-	// service.Delete(ctx, ctx.Param(constant.FILE_KEY))
+	key := ctx.Param(constant.FILE_KEY)
+	var svc service.FileService
+	if err := svc.Delete(ctx, key); err != nil {
+		ctx.Error(err)
+		return
+	}
 	gowk.Success(ctx, nil)
 }
 
-// 上传
-func (fc *FileHandler) Upload(ctx *gin.Context) {
-	var service service.FileService
-	ctx.ShouldBind(&service)
+func (c *FileHandler) Upload(ctx *gin.Context) {
+	var svc service.FileService
+	// 绑定 BizName/BizKey 参数到 FileService
+	_ = ctx.ShouldBind(&svc)
 	file, fh, err := ctx.Request.FormFile("file")
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
 	defer file.Close()
-	res, err := service.Upload(ctx, file, fh)
+	res, err := svc.Upload(ctx, file, fh)
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
-	fileRes := &FileRes{
-		Url:  fmt.Sprintf("%s/%s/1", conf.Server().Domain, res.GetKey()),
+	gowk.Success(ctx, &FileRes{
+		Url:  buildFileUrl(res.GetKey()),
 		Name: res.Name,
 		Size: res.Size,
 		Key:  res.GetKey(),
 		Md5:  res.Md5,
-	}
-	gowk.Success(ctx, fileRes)
+	})
 }
 
-// 预览文件
+func (c *FileHandler) Update(ctx *gin.Context) {
+	key := ctx.Param(constant.FILE_KEY)
+	var body struct {
+		Remark string   `json:"remark"`
+		Tags   []string `json:"tags"`
+	}
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Error(err)
+		return
+	}
+	if body.Tags == nil {
+		body.Tags = []string{}
+	}
+	var svc service.FileService
+	if err := svc.UpdateMeta(ctx, key, body.Remark, body.Tags); err != nil {
+		ctx.Error(err)
+		return
+	}
+	gowk.Success(ctx, nil)
+}
+
+func (c *FileHandler) AIRecognize(ctx *gin.Context) {
+	key := ctx.Param(constant.FILE_KEY)
+	fileUrl := buildFileUrl(key)
+	var svc service.AIService
+	result, err := svc.Recognize(ctx, fileUrl)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
+	gowk.Success(ctx, gin.H{
+		"tags":   result.Tags,
+		"remark": result.Remark,
+	})
+}
+
 func (c *FileHandler) Preview(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	tp := ctx.GetString(constant.IMAGE_PROCESS_TYPE)
-	var service service.FileService
-	size, mime, body, err := service.Get(ctx, key, tp)
+	var svc service.FileService
+	size, mime, body, err := svc.Get(ctx, key, tp)
 	if err != nil {
 		ctx.Error(err)
 		return

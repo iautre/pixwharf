@@ -6,3 +6,9 @@ type AddAppParams struct {
 	Dir         string `json:"dir"`
 	DriverId    uint64 `json:"driverId"`
 }
+
+type UpdateAppParams struct {
+	DriverId    uint64 `json:"driverId"`
+	Dir         string `json:"dir"`
+	Description string `json:"description"`
+}

@@ -13,16 +13,10 @@ const (
 )
 
 const CONTEXT_APP_KEY = "CONTEXT_APP_KEY"
-const CONTEXT_USER_KEY = "CONTEXT_USER_KEY"
 const CONTEXT_DRIVER_KEY = "CONTEXT_DRIVER_KEY"
 
 // 用户默认应用名，每个用户只有一个
 const DEFAULT_APP_NAME string = "default"
-
-const (
-	USER_GROUP_ADMIN   = "ADMIN"
-	USER_GROUP_DEFAULT = "DEFAULT"
-)
 
 const (
 	FILE_KEY                   = "name"  //文件key

@@ -10,59 +10,62 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/repository"
 )
 
-// 异步处理单文件
-func init() {
-	go defaultSyncProcess.run()
-}
+// channel 在结构体初始化时创建，避免 nil channel 竞态问题
+var defaultSyncProcess = newSyncProcess()
 
-var defaultSyncProcess syncProcess
+func newSyncProcess() *syncProcess {
+	s := &syncProcess{
+		processData: make(chan *processData, 100),
+	}
+	go s.run()
+	return s
+}
 
 type syncProcess struct {
 	processData chan *processData
 }
+
 type processData struct {
-	Ctx         context.Context
-	FileId      uint64
-	ProcessType string
-	Reset       bool
+	// 使用独立 context，不持有 gin.Context，避免请求结束后 context 被回收
+	ctx         context.Context
+	fileId      uint64
+	processType string
+	reset       bool
 }
 
 func (s *syncProcess) run() {
-	s.processData = make(chan *processData, 20)
-	for {
-		process := <-s.processData
-
+	for process := range s.processData {
+		process := process
 		go func() {
 			defer func() {
 				if err := recover(); err != nil {
-					slog.ErrorContext(process.Ctx, fmt.Sprintf("%v", err))
+					slog.ErrorContext(process.ctx, fmt.Sprintf("文件处理 panic: %v", err))
 				}
 			}()
-			slog.InfoContext(process.Ctx, fmt.Sprintf("开始处理文件%d", process.FileId))
+			slog.InfoContext(process.ctx, fmt.Sprintf("开始处理文件 %d", process.fileId))
 			var processService ProcessService
-			err := processService.Process(process.Ctx, process.FileId, process.ProcessType, process.Reset)
-			if err != nil {
-				slog.ErrorContext(process.Ctx, err.Error())
+			if err := processService.Process(process.ctx, process.fileId, process.processType, process.reset); err != nil {
+				slog.ErrorContext(process.ctx, "文件处理失败", "err", err)
 			}
-			slog.InfoContext(process.Ctx, fmt.Sprintf("结束处理文件%d", process.FileId))
+			slog.InfoContext(process.ctx, fmt.Sprintf("结束处理文件 %d", process.fileId))
 		}()
 	}
 }
+
 func (s *syncProcess) Add(ctx context.Context, fileId uint64, processType string, reset bool) {
-	s.processData <- &processData{
-		Ctx:         ctx,
-		FileId:      fileId,
-		ProcessType: processType,
-		Reset:       reset,
+	// 使用 context.WithoutCancel（如果可用）或 context.Background() 保证异步任务不受请求生命周期影响
+	asyncCtx := context.Background()
+	select {
+	case s.processData <- &processData{ctx: asyncCtx, fileId: fileId, processType: processType, reset: reset}:
+	default:
+		slog.WarnContext(ctx, "文件处理队列已满，跳过", "fileId", fileId)
 	}
 }
 
-type ProcessService struct {
-}
+type ProcessService struct{}
 
-// 处理（裁剪）
+// Process 处理（压缩）指定文件
 func (s *ProcessService) Process(ctx context.Context, fileId uint64, processType string, reset bool) error {
-	//判断
 	fileRepository := repository.NewFileRepository()
 	file, err := fileRepository.GetById(ctx, fileId)
 	if err != nil {
@@ -79,17 +82,16 @@ func (s *ProcessService) Process(ctx context.Context, fileId uint64, processType
 		process = model.NewProcess(processType, file, process)
 		process.Status = constant.PROCESS_STATUS_RESTART
 	}
-	//标记
+	// 标记处理中
 	fileRepository.Process(ctx, process)
+
 	var fileService FileService
 	fs, driver, err := fileService.GetFileSystemById(ctx, file.DriverId)
 	if err != nil {
 		return err
 	}
 	if has && reset && file.Path != process.Path {
-		//删除旧文件
-		err := fs.Delete(ctx, []string{process.Path})
-		if err != nil {
+		if err := fs.Delete(ctx, []string{process.Path}); err != nil {
 			return err
 		}
 	}
@@ -97,16 +99,10 @@ func (s *ProcessService) Process(ctx context.Context, fileId uint64, processType
 	if err != nil {
 		process.Size = 0
 		process.Status = constant.PROCESS_STATUS_FAIL
-		//更新文件信息
 		fileRepository.Process(ctx, process)
 		return err
 	}
 	process.Size = processRes.Size
 	process.Status = constant.PROCESS_STATUS_OK
-	//更新文件信息
-	err = fileRepository.Process(ctx, process)
-	if err != nil {
-		return err
-	}
-	return nil
+	return fileRepository.Process(ctx, process)
 }

@@ -1,16 +1,17 @@
 package middleware
 
 import (
+	"strconv"
+
 	"github.com/gin-gonic/gin"
+	auth "github.com/iautre/auth/pkg/embed"
 	"github.com/iautre/imgcloud/internal/app/service"
 	"github.com/iautre/imgcloud/internal/pkg/constant"
-	"github.com/iautre/imgcloud/internal/pkg/model"
 )
 
-// 校验应用
+// 校验应用（外部 AppKey 方式）
 func CheckAppMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		//优先appkey
 		key := ctx.Param("key")
 		secret := ctx.GetHeader("X-App-Secret")
 		if key == "" || secret == "" {
@@ -18,7 +19,6 @@ func CheckAppMiddleware() gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
-		//通过appkey获取应用信息
 		var appService service.AppService
 		app, err := appService.GetByKey(ctx, key)
 		if err != nil {
@@ -31,25 +31,41 @@ func CheckAppMiddleware() gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
-		//存放应用信息
 		ctx.Set(constant.CONTEXT_APP_KEY, app)
 		ctx.Next()
 	}
 }
 
-// 校验登陆用户默认应用
+// 校验登陆用户应用（管理端，支持 appId 参数选择应用，默认取默认应用）
 func CheckUserAppMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		user := ctx.MustGet(constant.CONTEXT_USER_KEY).(*model.User)
-		//获取用户默认应用
+		user := auth.ContextUser(ctx)
+		if user == nil {
+			ctx.Abort()
+			return
+		}
 		var appService service.AppService
-		app, err := appService.GetUserDefault(ctx, user.Id)
+
+		// 支持通过 appId 指定应用
+		if appIdStr := ctx.Query("appId"); appIdStr != "" {
+			appId, err := strconv.ParseUint(appIdStr, 10, 64)
+			if err == nil {
+				app, err := appService.GetById(ctx, appId)
+				if err == nil && app.UserId == uint64(user.Id) {
+					ctx.Set(constant.CONTEXT_APP_KEY, app)
+					ctx.Next()
+					return
+				}
+			}
+		}
+
+		// 默认取用户的默认应用，不存在时自动创建（懒初始化）
+		app, err := appService.EnsureDefaultApp(ctx, uint64(user.Id))
 		if err != nil {
 			ctx.Error(err)
 			ctx.Abort()
 			return
 		}
-		//存放应用信息
 		ctx.Set(constant.CONTEXT_APP_KEY, app)
 		ctx.Next()
 	}

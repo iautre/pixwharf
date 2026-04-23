@@ -9,8 +9,8 @@ import (
 
 type App struct {
 	Id          uint64       `json:"id"`
-	UserId      uint64       `json:"-" gorm:"column:user_id"`
-	DriverId    uint64       `json:"-" gorm:"column:driver_id"`
+	UserId      uint64       `json:"-"`
+	DriverId    uint64       `json:"driverId"`
 	Driver      *Driver      `json:"-" gorm:"-"`
 	Name        string       `json:"name"` //用户默认应用名default
 	Dir         string       `json:"dir"`

@@ -1,79 +1,39 @@
 import { defineStore } from 'pinia'
 import { login } from '@/api/user'
-import { LoginParams } from '@/types/user'
-import {TOKEN_KEY} from '@/common/constant'
+import type { LoginParams } from '@/types/user'
+import { TOKEN_KEY } from '@/common/constant'
+
 interface UserState {
-  token?: string,
-  name?: string,
-  avatar?: string,
-  loginVisible: boolean,
-  loginLoading: boolean,
+  token: string
+  nickname: string
+  userId: number
 }
-const useUserStore = defineStore('user',{
+
+export const useUserStore = defineStore('user', {
   state: (): UserState => ({
-    // token: Storage.get('token', null),
-    token: undefined,
-    name: '张三',
-    avatar: '111',
-    loginVisible: false,
-    loginLoading: false
+    token: localStorage.getItem(TOKEN_KEY) ?? '',
+    nickname: '',
+    userId: 0,
   }),
   getters: {
-    token(): string {
-      debugger
-      return this.token || localStorage.getItem(TOKEN_KEY) as string
-    },
-    getAvatar(): string {
-      return this.avatar || ''
-    },
-    getName(): string {
-      return this.name || ''
-    },
+    isLoggedIn: (state) => !!state.token,
   },
   actions: {
-    // 清空token及用户信息
-    resetToken() {
-      // this.avatar = this.token = this.name = ''
-      this.$patch({
-        token: undefined,
-        name: undefined,
-        avatar: undefined
-      })
-      localStorage.removeItem(TOKEN_KEY)
-    },
-    // 登录成功保存token
-    setToken(token: string) {
-      this.$patch({
-        token: token ?? undefined
-      })
+    async login(params: LoginParams) {
+      const res = await login(params)
+      const { token, nickname, userId } = (res as any).data ?? res
+      this.token = token
+      this.nickname = nickname
+      this.userId = userId
       localStorage.setItem(TOKEN_KEY, token)
     },
-    // 获取用户信息
-    GetInfo() {
-      // const { data } = await getInfo(this.token)
-      // console.log(data, 'dataStore');
-
-    },
-    checkLogin() {
-      if (this.token === null) {
-        this.loginShow()
-      }
-    },
-    loginShow() {
-      this.loginVisible = true
-    },
-    loginCancel() {
-      this.loginVisible = false
-    },
-    async login(e: LoginParams) {
-      const loginInfo = await login(e)
-      debugger
-      this.setToken(loginInfo.data.token)
-    },
-    // 登出
-    async LogOut() {
-      this.resetToken()
+    logout() {
+      this.token = ''
+      this.nickname = ''
+      this.userId = 0
+      localStorage.removeItem(TOKEN_KEY)
     },
   },
 })
+
 export default useUserStore

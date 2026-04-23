@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/iautre/imgcloud/internal/pkg/model"
-	"github.com/iautre/imgcloud/internal/pkg/repository/gorm"
+	"github.com/iautre/imgcloud/internal/pkg/repository/db"
 )
 
 type FileRepository interface {
@@ -13,8 +13,10 @@ type FileRepository interface {
 	GetById(context.Context, uint64) (*model.File, error)
 	All(context.Context) ([]*model.File, error)
 	Process(context.Context, *model.Process) error
+	Delete(context.Context, string) error
+	UpdateMeta(ctx context.Context, key string, remark string, tags []string) error
 }
 
-func NewFileRepository(db ...string) FileRepository {
-	return &gorm.File{}
+func NewFileRepository() FileRepository {
+	return &db.File{}
 }

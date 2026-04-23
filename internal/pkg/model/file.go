@@ -9,27 +9,51 @@ import (
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 )
 
+// ExifMeta 存储从图片提取的 EXIF 元数据
+type ExifMeta struct {
+	// 相机信息
+	Make        string `json:"make,omitempty"`
+	Model       string `json:"model,omitempty"`
+	LensModel   string `json:"lensModel,omitempty"`
+	Software    string `json:"software,omitempty"`
+	// 拍摄参数
+	FNumber      string `json:"fNumber,omitempty"`      // 光圈，如 f/2.8
+	ExposureTime string `json:"exposureTime,omitempty"` // 快门，如 1/250
+	ISO          int    `json:"iso,omitempty"`
+	FocalLength  string `json:"focalLength,omitempty"`  // 焦距，如 50mm
+	// 图片信息
+	Width     int    `json:"width,omitempty"`
+	Height    int    `json:"height,omitempty"`
+	DateTaken string `json:"dateTaken,omitempty"`
+	// 位置
+	Latitude  float64 `json:"latitude,omitempty"`
+	Longitude float64 `json:"longitude,omitempty"`
+	Altitude  float64 `json:"altitude,omitempty"`
+}
+
 type File struct {
 	Id       uint64              `json:"id"`
 	Key      string              `json:"key"`
 	Mime     string              `json:"mime"`
-	Name     string              `json:"name" `
+	Name     string              `json:"name"`
 	Ext      string              `json:"ext"`
 	Path     string              `json:"path"`
 	Dir      string              `json:"dir"`
 	Width    int                 `json:"width"`
 	Height   int                 `json:"height"`
-	Md5      string              `json:"md5" `
+	Md5      string              `json:"md5"`
 	Sha256   string              `json:"sha256"`
 	Size     int64               `json:"size"`
-	Process  map[string]*Process `json:"process" gorm:"-"` // type:Process
+	Process  map[string]*Process `json:"process"`
 	UserId   uint64              `json:"userId"`
 	AppId    uint64              `json:"appId"`
 	DriverId uint64              `json:"driverId"`
-	Used     []*Biz              `json:"used" gorm:"-"`
+	Used     []*Biz              `json:"used"`
 	Created  *gowk.Time          `json:"created"`
 	Deleted  *gowk.Time          `json:"deleted,omitempty"`
 	Remark   string              `json:"remark"`
+	Tags     []string            `json:"tags"`
+	Meta     *ExifMeta           `json:"meta,omitempty"`
 }
 
 func (f *File) TableName() string {
@@ -106,17 +130,15 @@ type FileInfo struct {
 }
 
 func NewFile(userId, appId, driverId uint64, dir, fileName string, md5 string, mime string, size int64, bizName, bizKey string) *File {
-	//文件保存路径不包括驱动和应用的路径
 	created := gowk.Now()
-	name := fileName
-	ext := strings.ToLower(path.Ext(name))
-	path := path.Join(dir, created.Format("2006"), created.Format("01"), fmt.Sprintf("%s%s", md5, ext))
+	ext := strings.ToLower(path.Ext(fileName))
+	filePath := path.Join(dir, created.Format("2006"), created.Format("01"), fmt.Sprintf("%s%s", md5, ext))
 	return &File{
 		Ext:      ext,
 		Key:      md5,
 		Name:     fileName,
 		Dir:      dir,
-		Path:     path,
+		Path:     filePath,
 		Mime:     mime,
 		Size:     size,
 		UserId:   userId,

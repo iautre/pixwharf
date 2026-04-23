@@ -1,109 +1,166 @@
 import { defineStore } from 'pinia'
 import OSS from 'ali-oss'
-import useDriverStore from '@/store/modules/driver'
-import { FileItem } from '@arco-design/web-vue'
-import { saveFile } from '@/api/file'
-import { FileParam, FileInfo } from '@/types/file'
+import axios from 'axios'
+import exifr from 'exifr'
+import { saveFile, getFileList, deleteFile } from '@/api/file'
+import type { FileInfo, FileParam } from '@/types/file'
+import type { STSToken } from '@/types/driver'
 
 interface FileState {
-    OSSClient?: OSS
-    dir?: string
-    fileList: FileItem[]
-    percent: number
-    uploading: boolean
+  files: FileInfo[]
+  uploading: boolean
+  uploadPercent: number
+  ossClient: OSS | null
+  stsToken: STSToken | null
+  currentAppId: number | null
 }
 
+function fetchSts(appId: number | null) {
+  const url = appId ? `/api/file/sts?appId=${appId}` : '/api/file/sts'
+  return axios.get<STSToken>(url)
+}
 
-const useFileStore = defineStore('file',{
-    state: (): FileState => ({
-        OSSClient: undefined,
-        dir: undefined,
-        fileList: [] as FileItem[],
-        percent: 0,
-        uploading: false
-    }),
-    getters: {
-        // getSts(): STSToken {
-        //   return this.STSToken
-        // }
-        // fileList():FileItem[]{
-        //     return this.fileList
-        // }
+// 从图片文件提取 EXIF 元数据
+async function extractExif(file: File): Promise<Partial<FileParam>> {
+  try {
+    if (!file.type.startsWith('image/') && !file.name.match(/\.(jpg|jpeg|tiff|heic|heif|arw|cr2|nef|dng)$/i)) {
+      return {}
+    }
+    // 读取全部 EXIF，不设 pick 限制
+    const exif = await exifr.parse(file, { tiff: true, exif: true, gps: true, ifd1: false }) as Record<string, any> | null
+    if (!exif) return {}
+
+    // 快门速度格式化：0.004 → "1/250"
+    let exposureTime = ''
+    const et = exif.ExposureTime
+    if (et != null) {
+      exposureTime = et >= 1 ? `${et}s` : `1/${Math.round(1 / et)}`
+    }
+
+    // 光圈：2.8 → "f/2.8"
+    const fn = exif.FNumber
+    const fNumber = fn != null ? `f/${typeof fn === 'number' ? fn.toFixed(fn % 1 === 0 ? 0 : 1) : fn}` : ''
+
+    // 焦距：50 → "50mm"
+    const fl = exif.FocalLength
+    const focalLength = fl != null ? `${Math.round(fl)}mm` : ''
+
+    // ISO：多种字段名
+    const iso: number = exif.ISO ?? exif.ISOSpeedRatings ?? exif.PhotographicSensitivity ?? 0
+
+    // 尺寸：PixelXDimension 比 ImageWidth 更准确
+    const imgWidth: number = exif.PixelXDimension ?? exif.ExifImageWidth ?? exif.ImageWidth ?? 0
+    const imgHeight: number = exif.PixelYDimension ?? exif.ExifImageHeight ?? exif.ImageHeight ?? 0
+
+    // 拍摄时间
+    const dt = exif.DateTimeOriginal ?? exif.DateTime ?? exif.CreateDate
+    const dateTaken = dt ? (dt instanceof Date ? dt.toISOString() : new Date(dt).toISOString()) : ''
+
+    return {
+      make: exif.Make ?? '',
+      model: exif.Model ?? '',
+      lensModel: exif.LensModel ?? exif.Lens ?? '',
+      software: exif.Software ?? '',
+      fNumber,
+      exposureTime,
+      iso,
+      focalLength,
+      dateTaken,
+      latitude: exif.latitude ?? exif.GPSLatitude ?? 0,
+      longitude: exif.longitude ?? exif.GPSLongitude ?? 0,
+      altitude: exif.GPSAltitude ?? 0,
+      imgWidth,
+      imgHeight,
+    }
+  } catch (e) {
+    console.warn('[exifr] 解析失败', e)
+    return {}
+  }
+}
+
+export const useFileStore = defineStore('file', {
+  state: (): FileState => ({
+    files: [],
+    uploading: false,
+    uploadPercent: 0,
+    ossClient: null,
+    stsToken: null,
+    currentAppId: null,
+  }),
+  actions: {
+    async initOSS(appId: number | null = null) {
+      if (appId !== this.currentAppId) {
+        this.ossClient = null
+        this.stsToken = null
+        this.currentAppId = appId
+      }
+      if (!this.stsToken) {
+        const res = await fetchSts(appId)
+        this.stsToken = (res as any).data ?? res
+      }
+      const t = this.stsToken!
+      this.ossClient = new OSS({
+        region: t.region,
+        accessKeyId: t.accessKeyId,
+        accessKeySecret: t.accessKeySecret,
+        stsToken: t.stsToken,
+        bucket: t.bucket,
+        refreshSTSToken: async () => {
+          const r = await fetchSts(this.currentAppId)
+          const info = (r as any).data ?? r
+          this.stsToken = info
+          return { accessKeyId: info.accessKeyId, accessKeySecret: info.accessKeySecret, stsToken: info.stsToken }
+        },
+        refreshSTSTokenInterval: 300_000,
+      })
     },
-    actions: {
-        async initOSSClient() {
-            if (this.OSSClient == null) {
-                const driverStore = useDriverStore()
-                const stsToken = await driverStore.getSTSToken()
-                this.$patch({
-                    dir: stsToken.dir,
-                    OSSClient: new OSS({
-                        region: stsToken.region,
-                        accessKeyId: stsToken.accessKeyId,
-                        accessKeySecret: stsToken.accessKeySecret,
-                        stsToken: stsToken.stsToken,
-                        refreshSTSToken: async () => {
-                            // 向您搭建的STS服务获取临时访问凭证。
-                            const info = await driverStore.getSTSToken()
-                            return {
-                                accessKeyId: info.accessKeyId,
-                                accessKeySecret: info.accessKeySecret,
-                                stsToken: info.stsToken
-                            }
-                        },
-                        // 刷新临时访问凭证的时间间隔，单位为毫秒。
-                        refreshSTSTokenInterval: 300000,
-                        // 填写Bucket名称。
-                        bucket: stsToken.bucket
-                    })
-                })
-            }
-        },
-        async saveFileInfo(item: FileItem, filePath: string) {
-            let res = await saveFile({
-                path: filePath,
-                name: item.file?.name,
-                size: item.file?.size,
-                mime: item.file?.type,
-            } as FileParam)
-            const { key, name, size, url } = res.data
-            this.$patch((state) => state.fileList.push({
-                uid: key,
-                name: name,
-                url: url,
-                file: item.file,
-                status: 'done'
-            } as FileItem))
-        },
-        async customUpload(item: FileItem) {
-            try {
-                if (this.OSSClient == null) {
-                    await this.initOSSClient()
-                }
-                this.startUpload(0.3)
-                const filePath = `${this.dir}/${item.name}`
-                const r1 = await this.OSSClient?.put(filePath, item.file)
-                this.startUpload(0.7)
-                console.log('put success: %j', r1)
-                await this.saveFileInfo(item, filePath)
-                this.startUpload(1)
-            } finally {
-                this.startUpload(-1)
-            }
-        },
-        startUpload(percent: number) {
-            if (percent === -1) {
-                this.$patch({
-                    uploading: false,
-                    percent: 0,
-                })
-            } else {
-                this.$patch({
-                    uploading: percent === 1 ? false : true,
-                    percent: percent,
-                })
-            }
+
+    async upload(file: File, appId: number | null = null): Promise<FileInfo> {
+      if (!this.ossClient || appId !== this.currentAppId) await this.initOSS(appId)
+      this.uploading = true
+      this.uploadPercent = 0
+      try {
+        // 并行提取 EXIF 和上传文件
+        const dir = this.stsToken?.dir ?? ''
+        const filePath = `${dir}/${Date.now()}_${file.name}`
+        const [, exifData] = await Promise.all([
+          this.ossClient!.put(filePath, file),
+          extractExif(file),
+        ])
+        this.uploadPercent = 95
+        const params: FileParam = {
+          path: filePath,
+          name: file.name,
+          size: file.size,
+          mime: file.type,
+          ...exifData,
         }
+        const res = await saveFile(params)
+        const info: FileInfo = (res as any).data ?? res
+        this.files.unshift(info)
+        this.uploadPercent = 100
+        return info
+      } finally {
+        setTimeout(() => {
+          this.uploading = false
+          this.uploadPercent = 0
+        }, 600)
+      }
     },
+
+    async fetchFiles() {
+      const res = await getFileList()
+      const files = (res as any).data ?? res
+      this.files = files.sort((a: any, b: any) =>
+        new Date(b.created ?? 0).getTime() - new Date(a.created ?? 0).getTime()
+      )
+    },
+
+    async remove(key: string) {
+      await deleteFile(key)
+      this.files = this.files.filter(f => f.key !== key)
+    },
+  },
 })
+
 export default useFileStore

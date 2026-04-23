@@ -1,73 +1,46 @@
 package router
 
 import (
+	"io/fs"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
+	auth "github.com/iautre/auth/pkg/embed"
 	"github.com/iautre/gowk"
 	"github.com/iautre/imgcloud/internal/app/middleware"
 	"github.com/iautre/imgcloud/internal/app/router/handler"
+	"github.com/iautre/imgcloud/web"
 )
 
 func Routers() *gin.Engine {
 	router := gowk.New()
-	//
-	//mwCORS := cors.New(cors.Config{
-	//	//准许跨域请求网站,多个使用,分开,限制使用*
-	//	AllowOrigins: []string{"*"},
-	//	//准许使用的请求方式
-	//	AllowMethods: []string{"PUT", "PATCH", "POST", "GET", "DELETE"},
-	//	//准许使用的请求表头
-	//	AllowHeaders: []string{"*"},
-	//	//显示的请求表头
-	//	ExposeHeaders: []string{"Content-Type"},
-	//	//凭证共享,确定共享
-	//	AllowCredentials: true,
-	//	//容许跨域的原点网站,可以直接return true就万事大吉了
-	//	AllowOriginFunc: func(origin string) bool {
-	//		return true
-	//	},
-	//	//超时时间设定
-	//	MaxAge: 24 * time.Hour,
-	//})
-	//router.Use(mwCORS)
-	// log.SetMongo(gowk.Mongo().Database(conf.Mongo.Name))
-	// log.SetLevel(log.TraceLevel)
-	// router.Use(gowk.LogTrace(), gowk.Recover())
-	//静态
-	router.Static("/console", "./front/dist")
-	//自定义接口
+
+	// 前端静态文件
+	distFS, _ := fs.Sub(web.FS, "dist")
+	router.GET("/console", func(c *gin.Context) { c.Redirect(http.StatusMovedPermanently, "/console/") })
+	router.StaticFS("/console/", http.FS(distFS))
+
 	var (
 		fileHandler   handler.FileHandler
 		appHandler    handler.AppHandler
-		userHandler   handler.UserHandler
 		driverHandler handler.DriverHandler
 	)
-	//注册和登录无需校验
-	router.POST("/api/login", userHandler.Login)
-	// router.POST("/api/register", userController.Register)
-	//文件访问
-	// router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileController.Preview)
+
+	// auth 路由挂载 + 中间件 + 登录入口（local/remote 模式内部处理，对前端透明）
+	mw := auth.Setup(router, "/api/auth")
+
+	// 文件访问（无需鉴权）
 	router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileHandler.Redirect)
-	// 外部接口使用 文件上传 //按顺序校验 应用-存储驱动
-	// router.POST(":key",
-	// 	middleware.CheckUploadFileMiddleware(),
-	// 	middleware.CheckAppMiddleware(),
-	// 	middleware.CheckDirverMiddleware(),
-	// 	fileController.Upload,
-	// )
 	router.GET("/sts/:key",
-		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDriverMiddleware(),
 		fileHandler.GetSTS,
 	)
-
 	router.POST("/sts/:key",
-		// middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDriverMiddleware(),
 		fileHandler.Save,
 	)
-
 	router.POST("/upload/:key",
 		middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
@@ -75,15 +48,12 @@ func Routers() *gin.Engine {
 		fileHandler.Upload,
 	)
 
-	//管理api
-	api := router.Group("/api", gowk.CheckLoginMiddleware(), middleware.CheckUserMiddleware())
-	api.GET("/user", middleware.CheckAdminMiddleware(), userHandler.List)       //分页（管理员）
-	api.PUT("/user/:id", middleware.CheckAdminMiddleware(), userHandler.Status) //启用禁用（管理员）
-	//只能自己
-	api.PUT("/user", userHandler.Update)                    //修改信息
-	api.PUT("/user/bind/:driverId", userHandler.BindDriver) //设置默认存储
-	api.GET("/file", fileHandler.List)                      //分页
+	// 需要鉴权的管理 API
+	api := router.Group("/api", mw.Login, mw.UserAuth)
+	api.GET("/file", fileHandler.List)
 	api.GET("/file/:name", fileHandler.Info)
+	api.PUT("/file/:name", fileHandler.Update)
+	api.POST("/file/:name/ai", fileHandler.AIRecognize)
 	api.GET("/file/sts",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDriverMiddleware(),
@@ -91,22 +61,22 @@ func Routers() *gin.Engine {
 	api.POST("/file/sts",
 		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDriverMiddleware(),
-		fileHandler.Save) //保存文件上传
+		fileHandler.Save)
 	api.POST("/file/upload",
 		middleware.CheckUploadFileMiddleware(),
 		middleware.CheckAppMiddleware(),
 		middleware.CheckDriverMiddleware(),
 		fileHandler.Upload)
-	api.POST("/file/process",
-		fileHandler.Process) //压缩处理
-	api.DELETE("file/:name", fileHandler.Delete)              //删除文件
-	api.GET("/app", appHandler.List)                          //分页
-	api.POST("/app", appHandler.Add)                          //新增
-	api.PUT("/app/:id", appHandler.Status)                    //启用/停用
-	api.PUT("/app/:id/bind/:driverId", appHandler.BindDriver) //app绑定存储
-	api.GET("/driver", driverHandler.List)                    //分页
-	api.POST("/driver", driverHandler.Add)                    //新增
-	api.PUT("/driver/:id", driverHandler.Status)              //启用/禁用
+	api.POST("/file/process", fileHandler.Process)
+	api.DELETE("file/:name", fileHandler.Delete)
+	api.GET("/app", appHandler.List)
+	api.POST("/app", appHandler.Add)
+	api.PUT("/app/:id", appHandler.Update)
+	api.DELETE("/app/:id", appHandler.Delete)
+	api.GET("/driver", driverHandler.List)
+	api.POST("/driver", driverHandler.Add)
+	api.PUT("/driver/:id", driverHandler.Update)
+	api.DELETE("/driver/:id", driverHandler.Delete)
 
 	return router
 }

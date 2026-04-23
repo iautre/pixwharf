@@ -1,0 +1,265 @@
+package db
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/iautre/gowk"
+	idb "github.com/iautre/imgcloud/internal/db"
+	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+func marshalMeta(m *model.ExifMeta) []byte {
+	if m == nil {
+		return nil
+	}
+	b, _ := json.Marshal(m)
+	return b
+}
+
+func unmarshalMeta(b []byte) *model.ExifMeta {
+	if len(b) == 0 {
+		return nil
+	}
+	var m model.ExifMeta
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil
+	}
+	return &m
+}
+
+func marshalTags(tags []string) []byte {
+	if len(tags) == 0 {
+		return []byte("[]")
+	}
+	b, _ := json.Marshal(tags)
+	return b
+}
+
+func unmarshalTags(b []byte) []string {
+	if len(b) == 0 {
+		return nil
+	}
+	var tags []string
+	if err := json.Unmarshal(b, &tags); err != nil {
+		return nil
+	}
+	return tags
+}
+
+type File struct{}
+
+func (r *File) Save(ctx context.Context, m *model.File) error {
+	tx, err := gowk.DB(ctx).Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	qtx := q(tx)
+
+	if m.Id == 0 {
+		row, err := qtx.InsertFile(ctx, idb.InsertFileParams{
+			Key:      pt(m.Key),
+			Mime:     pt(m.Mime),
+			Name:     pt(m.Name),
+			Ext:      pt(m.Ext),
+			Path:     pt(m.Path),
+			Dir:      pt(m.Dir),
+			Width:    pgtype.Int4{Int32: int32(m.Width), Valid: true},
+			Height:   pgtype.Int4{Int32: int32(m.Height), Valid: true},
+			Md5:      pt(m.Md5),
+			Sha256:   pt(m.Sha256),
+			Size:     pgtype.Int4{Int32: int32(m.Size), Valid: true},
+			UserID:   pi(int64(m.UserId)),
+			AppID:    pi(int64(m.AppId)),
+			DriverID: pi(int64(m.DriverId)),
+			Created:  ptz(m.Created),
+			Remark:   pt(m.Remark),
+			Meta:     marshalMeta(m.Meta),
+		})
+		if err != nil {
+			return err
+		}
+		m.Id = uint64(row.ID)
+	} else {
+		if _, err := qtx.UpdateFile(ctx, idb.UpdateFileParams{
+			Key:    pt(m.Key),
+			Mime:   pt(m.Mime),
+			Name:   pt(m.Name),
+			Ext:    pt(m.Ext),
+			Path:   pt(m.Path),
+			Dir:    pt(m.Dir),
+			Width:  pgtype.Int4{Int32: int32(m.Width), Valid: true},
+			Height: pgtype.Int4{Int32: int32(m.Height), Valid: true},
+			Md5:    pt(m.Md5),
+			Sha256: pt(m.Sha256),
+			Size:   pgtype.Int4{Int32: int32(m.Size), Valid: true},
+			Remark: pt(m.Remark),
+			Meta:   marshalMeta(m.Meta),
+			ID:     int32(m.Id),
+		}); err != nil {
+			return err
+		}
+	}
+
+	// 保存 Process（webp）
+	if process, ok := m.Process["webp"]; ok {
+		process.FileId = m.Id
+		process.Type = "1"
+		if err := txSaveProcess(ctx, qtx, process); err != nil {
+			return err
+		}
+	}
+
+	// 保存 Biz 关联记录
+	for _, biz := range m.Used {
+		biz.FileId = m.Id
+		if _, err := qtx.InsertFileBiz(ctx, idb.InsertFileBizParams{
+			FileID: pi(int64(biz.FileId)),
+			Name:   pt(biz.Name),
+			Key:    pt(biz.Key),
+		}); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit(ctx)
+}
+
+func txSaveProcess(ctx context.Context, qtx *idb.Queries, p *model.Process) error {
+	if p.Id == 0 {
+		row, err := qtx.InsertProcess(ctx, idb.InsertProcessParams{
+			FileID:  pi(int64(p.FileId)),
+			Type:    pt(p.Type),
+			Size:    pgtype.Int4{Int32: int32(p.Size), Valid: true},
+			Name:    pt(p.Name),
+			Dir:     pt(p.Dir),
+			Path:    pt(p.Path),
+			Mime:    pt(p.Mime),
+			Status:  pt(p.Status),
+			Created: ptz(p.Created),
+			Updated: ptz(p.Updated),
+		})
+		if err != nil {
+			return err
+		}
+		p.Id = uint64(row.ID)
+		return nil
+	}
+	_, err := qtx.UpdateProcess(ctx, idb.UpdateProcessParams{
+		Size:    pgtype.Int4{Int32: int32(p.Size), Valid: true},
+		Status:  pt(p.Status),
+		Updated: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+		ID:      int32(p.Id),
+	})
+	return err
+}
+
+func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
+	row, err := q(gowk.DB(ctx)).GetFileByKey(ctx, pt(key))
+	if err != nil {
+		return nil, err
+	}
+	return r.loadWithProcess(ctx, row)
+}
+
+func (r *File) GetById(ctx context.Context, id uint64) (*model.File, error) {
+	row, err := q(gowk.DB(ctx)).GetFileById(ctx, int32(id))
+	if err != nil {
+		return nil, err
+	}
+	return r.loadWithProcess(ctx, row)
+}
+
+func (r *File) All(ctx context.Context) ([]*model.File, error) {
+	rows, err := q(gowk.DB(ctx)).ListFiles(ctx)
+	if err != nil {
+		return nil, err
+	}
+	files := make([]*model.File, len(rows))
+	for i, row := range rows {
+		f, err := r.loadWithProcess(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+		files[i] = f
+	}
+	return files, nil
+}
+
+func (r *File) Process(ctx context.Context, p *model.Process) error {
+	return txSaveProcess(ctx, q(gowk.DB(ctx)), p)
+}
+
+func (r *File) UpdateMeta(ctx context.Context, key string, remark string, tags []string) error {
+	return q(gowk.DB(ctx)).UpdateFileMeta(ctx, idb.UpdateFileMetaParams{
+		Key:    pt(key),
+		Remark: pt(remark),
+		Tags:   marshalTags(tags),
+	})
+}
+
+func (r *File) Delete(ctx context.Context, key string) error {
+	return q(gowk.DB(ctx)).SoftDeleteFile(ctx, idb.SoftDeleteFileParams{
+		Deleted: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+		Key:     pt(key),
+	})
+}
+
+func (r *File) loadWithProcess(ctx context.Context, row idb.File) (*model.File, error) {
+	m := toModelFile(row)
+	procs, err := q(gowk.DB(ctx)).GetProcessesByFileId(ctx, pi(int64(m.Id)))
+	if err != nil {
+		return m, nil
+	}
+	for _, p := range procs {
+		mp := toModelProcess(p)
+		m.Process[mp.Type] = mp
+	}
+	return m, nil
+}
+
+func toModelFile(f idb.File) *model.File {
+	return &model.File{
+		Id:       uint64(f.ID),
+		Key:      ts(f.Key),
+		Mime:     ts(f.Mime),
+		Name:     ts(f.Name),
+		Ext:      ts(f.Ext),
+		Path:     ts(f.Path),
+		Dir:      ts(f.Dir),
+		Width:    int(ti(f.Width)),
+		Height:   int(ti(f.Height)),
+		Md5:      ts(f.Md5),
+		Sha256:   ts(f.Sha256),
+		Size:     ti(f.Size),
+		UserId:   uint64(ti(f.UserID)),
+		AppId:    uint64(ti(f.AppID)),
+		DriverId: uint64(ti(f.DriverID)),
+		Created:  ttz(f.Created),
+		Deleted:  ttz(f.Deleted),
+		Remark:   ts(f.Remark),
+		Tags:     unmarshalTags(f.Tags),
+		Meta:     unmarshalMeta(f.Meta),
+		Process:  make(map[string]*model.Process),
+	}
+}
+
+func toModelProcess(p idb.FileProcess) *model.Process {
+	return &model.Process{
+		Id:      uint64(p.ID),
+		FileId:  uint64(ti(p.FileID)),
+		Type:    ts(p.Type),
+		Size:    ti(p.Size),
+		Name:    ts(p.Name),
+		Dir:     ts(p.Dir),
+		Path:    ts(p.Path),
+		Mime:    ts(p.Mime),
+		Status:  ts(p.Status),
+		Created: ttz(p.Created),
+		Updated: ttz(p.Updated),
+	}
+}

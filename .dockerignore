@@ -1,0 +1,9 @@
+front/node_modules
+web/dist
+*.local
+.env*
+.git
+.gitignore
+dist
+# 部署仅用环境变量，不打包 conf.toml
+conf.toml

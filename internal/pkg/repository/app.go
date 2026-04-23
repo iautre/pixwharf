@@ -4,20 +4,18 @@ import (
 	"context"
 
 	"github.com/iautre/imgcloud/internal/pkg/model"
-	"github.com/iautre/imgcloud/internal/pkg/repository/gorm"
-	"github.com/iautre/imgcloud/internal/pkg/repository/mongo"
+	"github.com/iautre/imgcloud/internal/pkg/repository/db"
 )
 
 type AppRepository interface {
 	Save(ctx context.Context, m *model.App) error
+	GetById(ctx context.Context, id uint64) (*model.App, error)
 	GetByKey(ctx context.Context, key string) (*model.App, error)
 	GetByUserId(ctx context.Context, userId uint64) ([]*model.App, error)
 	GetUserDefault(ctx context.Context, userId uint64) (*model.App, error)
+	Delete(ctx context.Context, id uint64) error
 }
 
-func NewAppRepository(db ...string) AppRepository {
-	if len(db) > 0 && db[0] == "mongo" {
-		return &mongo.App{}
-	}
-	return &gorm.App{}
+func NewAppRepository() AppRepository {
+	return &db.App{}
 }

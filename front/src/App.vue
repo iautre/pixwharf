@@ -1,11 +1,10 @@
-<script setup lang="ts">
-// import Login from '@/components/Login.vue'
-</script>
-
 <template>
- <router-view/>
- <!-- <Login /> -->
+  <router-view />
+  <Toast />
+  <LoginModal />
 </template>
 
-<style scoped>
-</style>
+<script setup lang="ts">
+import Toast from '@/components/ui/Toast.vue'
+import LoginModal from '@/components/LoginModal.vue'
+</script>

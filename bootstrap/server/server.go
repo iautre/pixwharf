@@ -6,5 +6,5 @@ import (
 )
 
 func Run() {
-	gowk.Run(router.Routers())
+	gowk.RunHTTP(router.Routers())
 }
