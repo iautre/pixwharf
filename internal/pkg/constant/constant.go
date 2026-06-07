@@ -9,7 +9,9 @@ const (
 	ENABLE                      //启用
 )
 const (
-	DRIVER_PROVIDER_OSS = "oss"
+	DRIVER_PROVIDER_OSS   = "oss"
+	DRIVER_PROVIDER_COS   = "cos"
+	DRIVER_PROVIDER_LOCAL = "local"
 )
 
 const CONTEXT_APP_KEY = "CONTEXT_APP_KEY"

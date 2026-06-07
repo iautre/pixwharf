@@ -40,10 +40,15 @@ func (s *FileService) GetSTS(ctx context.Context) (*dto.STS, error) {
 	}
 	return &dto.STS{
 		Provider:        d.Provider,
-		Dir:             *d.AssumeRole.Dir,
+		Dir:             s.stsDir(d),
 		AccessKeyId:     sts.AccessKeyId,
 		AccessKeySecret: sts.AccessKeySecret,
 		StsToken:        sts.StsToken,
+		TmpSecretId:     sts.TmpSecretId,
+		TmpSecretKey:    sts.TmpSecretKey,
+		SessionToken:    sts.SessionToken,
+		StartTime:       sts.StartTime,
+		ExpiredTime:     sts.ExpiredTime,
 		Bucket:          d.Bucket,
 		Region:          d.Region,
 		Endpoint:        d.Endpoint,
@@ -100,7 +105,7 @@ func (s *FileService) Save(ctx context.Context, params *dto.SaveFileParams) (*mo
 
 	fileModel := model.NewFile(
 		app.UserId, app.Id, d.Id,
-		path.Join(d.Dir, app.Dir),
+		s.storageDir(d, app),
 		params.Name, fi.Md5, params.Mime, fi.Size,
 		params.BizName, params.BizKey)
 	fileModel.Meta = exifMeta
@@ -169,36 +174,47 @@ func (s *FileService) UpdateMeta(ctx context.Context, key string, remark string,
 }
 
 // GetRedirectUrl 获取文件访问 URL，支持图片处理类型
-func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool, error) {
+func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool, bool, error) {
 	fileRepo := repository.NewFileRepository()
 	file, err := fileRepo.GetByKey(ctx, key)
 	if err != nil {
-		return "", false, err
+		return "", false, false, err
 	}
 	d, err := repository.NewDriverRepository().GetById(ctx, file.DriverId)
 	if err != nil {
-		return "", false, err
+		return "", false, false, err
 	}
-	fileUrl, _ := url.JoinPath(d.Cdn, file.Path)
+	if d.Provider == constant.DRIVER_PROVIDER_LOCAL {
+		return "", strings.HasPrefix(file.Mime, "image/"), true, nil
+	}
+	baseURL := d.Cdn
+	if baseURL == "" {
+		baseURL = d.Domain
+	}
+	fileUrl, _ := url.JoinPath(baseURL, file.Path)
 	if strings.ToLower(file.Ext) == ".mp4" {
-		return fileUrl, false, nil
+		return fileUrl, false, false, nil
 	}
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
-		return fileUrl, true, nil
+		return fileUrl, true, false, nil
 	}
 	if len(file.Process) == 0 {
 		s.ProcessByType(ctx, file)
-		return fileUrl, true, nil
+		return fileUrl, true, false, nil
 	}
 	if process, ok := file.Process[tp]; ok {
-		processUrl, _ := url.JoinPath(d.Cdn, process.Path)
-		return processUrl, true, nil
+		processUrl, _ := url.JoinPath(baseURL, process.Path)
+		return processUrl, true, false, nil
 	}
-	return fileUrl, true, nil
+	return fileUrl, true, false, nil
 }
 
 // ProcessByType 异步触发文件压缩处理
 func (s *FileService) ProcessByType(ctx context.Context, file *model.File) {
+	d, err := repository.NewDriverRepository().GetById(ctx, file.DriverId)
+	if err == nil && d.Provider == constant.DRIVER_PROVIDER_LOCAL {
+		return
+	}
 	for tp := range constant.PROCESS_TYPE {
 		if tp != constant.DEFAULT_IMAGE_PROCESS_TYPE {
 			defaultSyncProcess.Add(ctx, file.Id, tp, false)
@@ -243,7 +259,7 @@ func (s *FileService) GetFileInfo(ctx context.Context, fs driver.Handler, filePa
 }
 
 // Upload 服务端直接上传文件，计算真实 MD5 后去重
-func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multipart.FileHeader) (*model.File, error) {
+func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multipart.FileHeader, params *dto.SaveFileParams) (*model.File, error) {
 	app := ctx.Value(constant.CONTEXT_APP_KEY).(*model.App)
 	d := ctx.Value(constant.CONTEXT_DRIVER_KEY).(*model.Driver)
 
@@ -268,8 +284,14 @@ func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multi
 	}
 
 	fileMime := head.Header.Get("Content-Type")
-	fileModel := model.NewFile(app.UserId, app.Id, d.Id, d.Dir,
+	if params != nil && params.Mime != "" {
+		fileMime = params.Mime
+	}
+	fileModel := model.NewFile(app.UserId, app.Id, d.Id, s.storageDir(d, app),
 		head.Filename, fileMd5, fileMime, head.Size, s.BizName, s.BizKey)
+	if params != nil {
+		fileModel.Meta = exifMetaFromParams(params)
+	}
 
 	if err := s.PutFile(ctx, fileModel.Path, mf); err != nil {
 		return nil, err
@@ -279,6 +301,47 @@ func (s *FileService) Upload(ctx context.Context, mf multipart.File, head *multi
 	}
 	s.ProcessByType(ctx, fileModel)
 	return fileModel, nil
+}
+
+func (s *FileService) storageDir(d *model.Driver, app *model.App) string {
+	if d.Provider == constant.DRIVER_PROVIDER_LOCAL {
+		return app.Dir
+	}
+	return path.Join(d.Dir, app.Dir)
+}
+
+func (s *FileService) stsDir(d *model.Driver) string {
+	if d.AssumeRole != nil && d.AssumeRole.Dir != nil && *d.AssumeRole.Dir != "" {
+		return *d.AssumeRole.Dir
+	}
+	return d.Dir
+}
+
+func exifMetaFromParams(params *dto.SaveFileParams) *model.ExifMeta {
+	if params == nil {
+		return nil
+	}
+	if params.Make == "" && params.Model == "" && params.FNumber == "" &&
+		params.ExposureTime == "" && params.ISO == 0 && params.FocalLength == "" &&
+		params.Latitude == 0 && params.Longitude == 0 && params.DateTaken == "" {
+		return nil
+	}
+	return &model.ExifMeta{
+		Make:         params.Make,
+		Model:        params.Model,
+		LensModel:    params.LensModel,
+		Software:     params.Software,
+		FNumber:      params.FNumber,
+		ExposureTime: params.ExposureTime,
+		ISO:          params.ISO,
+		FocalLength:  params.FocalLength,
+		DateTaken:    params.DateTaken,
+		Latitude:     params.Latitude,
+		Longitude:    params.Longitude,
+		Altitude:     params.Altitude,
+		Width:        params.ImgWidth,
+		Height:       params.ImgHeight,
+	}
 }
 
 func (s *FileService) PutFile(ctx context.Context, filePath string, file io.Reader) error {
@@ -328,4 +391,3 @@ func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, i
 func (s *FileService) List(ctx context.Context) ([]*model.File, error) {
 	return repository.NewFileRepository().All(ctx)
 }
-

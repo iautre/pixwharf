@@ -4,3 +4,4 @@ __debug_bin
 go.work
 go.work.sum
 .idea
+conf.toml

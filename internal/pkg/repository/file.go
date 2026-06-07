@@ -15,6 +15,9 @@ type FileRepository interface {
 	Process(context.Context, *model.Process) error
 	Delete(context.Context, string) error
 	UpdateMeta(ctx context.Context, key string, remark string, tags []string) error
+	ListByDriverId(ctx context.Context, driverId uint64) ([]*model.File, error)
+	UpdateStorage(ctx context.Context, fileId, driverId uint64, dir, path string) error
+	DeleteProcesses(ctx context.Context, fileId uint64) error
 }
 
 func NewFileRepository() FileRepository {

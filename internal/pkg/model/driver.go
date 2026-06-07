@@ -70,4 +70,9 @@ type STS struct {
 	AccessKeySecret string `json:"accessKeySecret"`
 	StsToken        string `json:"stsToken"`
 	Bucket          string `json:"bucket"`
+	TmpSecretId     string `json:"tmpSecretId,omitempty"`
+	TmpSecretKey    string `json:"tmpSecretKey,omitempty"`
+	SessionToken    string `json:"sessionToken,omitempty"`
+	StartTime       int64  `json:"startTime,omitempty"`
+	ExpiredTime     int64  `json:"expiredTime,omitempty"`
 }

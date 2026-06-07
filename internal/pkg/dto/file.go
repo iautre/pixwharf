@@ -30,14 +30,44 @@ type STS struct {
 	AccessKeyId     string `json:"accessKeyId"`
 	AccessKeySecret string `json:"accessKeySecret"`
 
-	StsToken string `json:"stsToken"`
-	Bucket   string `json:"bucket"`
-	Region   string `json:"region"`
-	Endpoint string `json:"endpoint"`
+	StsToken     string `json:"stsToken"`
+	TmpSecretId  string `json:"tmpSecretId,omitempty"`
+	TmpSecretKey string `json:"tmpSecretKey,omitempty"`
+	SessionToken string `json:"sessionToken,omitempty"`
+	StartTime    int64  `json:"startTime,omitempty"`
+	ExpiredTime  int64  `json:"expiredTime,omitempty"`
+	Bucket       string `json:"bucket"`
+	Region       string `json:"region"`
+	Endpoint     string `json:"endpoint"`
 }
 
 type ProcessParams struct {
 	All  bool     `json:"all"`
 	Ids  []uint64 `json:"ids"`
 	Keys []string `json:"keys"`
+}
+
+// MigrateParams 在两个 driver 之间迁移文件
+type MigrateParams struct {
+	SourceDriverId uint64 `json:"sourceDriverId"`
+	TargetDriverId uint64 `json:"targetDriverId"`
+	// 迁移完成后是否删除源存储的对象（默认 false，保留源文件）
+	DeleteSource bool `json:"deleteSource"`
+}
+
+// MigrationFailure 单个文件迁移失败的详情
+type MigrationFailure struct {
+	FileId uint64 `json:"fileId"`
+	Key    string `json:"key"`
+	Path   string `json:"path"`
+	Error  string `json:"error"`
+}
+
+// MigrationResult 迁移结果统计
+type MigrationResult struct {
+	Total    int                 `json:"total"`
+	Migrated int                 `json:"migrated"`
+	Skipped  int                 `json:"skipped"`
+	Failed   int                 `json:"failed"`
+	Failures []*MigrationFailure `json:"failures,omitempty"`
 }

@@ -44,6 +44,24 @@ UPDATE file
 SET deleted = $1
 WHERE key = $2;
 
+-- name: ListFilesByDriverId :many
+SELECT *
+FROM file
+WHERE driver_id = $1
+  AND deleted IS NULL
+ORDER BY id ASC;
+
+-- name: UpdateFileStorage :exec
+UPDATE file
+SET driver_id = $1,
+    dir       = $2,
+    path      = $3
+WHERE id = $4;
+
+-- name: DeleteProcessesByFileId :exec
+DELETE FROM file_process
+WHERE file_id = $1;
+
 -- name: GetProcessesByFileId :many
 SELECT *
 FROM file_process

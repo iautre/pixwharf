@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import OSS from 'ali-oss'
 import axios from 'axios'
 import exifr from 'exifr'
-import { saveFile, getFileList, deleteFile } from '@/api/file'
+import { saveFile, getFileList, deleteFile, uploadFile } from '@/api/file'
 import type { FileInfo, FileParam } from '@/types/file'
 import type { STSToken } from '@/types/driver'
 
@@ -11,6 +11,7 @@ interface FileState {
   uploading: boolean
   uploadPercent: number
   ossClient: OSS | null
+  cosClient: any | null
   stsToken: STSToken | null
   currentAppId: number | null
 }
@@ -84,14 +85,20 @@ export const useFileStore = defineStore('file', {
     uploading: false,
     uploadPercent: 0,
     ossClient: null,
+    cosClient: null,
     stsToken: null,
     currentAppId: null,
   }),
   actions: {
-    async initOSS(appId: number | null = null) {
+    resetUploadClient() {
+      this.ossClient = null
+      this.cosClient = null
+      this.stsToken = null
+    },
+
+    async initStorage(appId: number | null = null) {
       if (appId !== this.currentAppId) {
-        this.ossClient = null
-        this.stsToken = null
+        this.resetUploadClient()
         this.currentAppId = appId
       }
       if (!this.stsToken) {
@@ -99,53 +106,120 @@ export const useFileStore = defineStore('file', {
         this.stsToken = (res as any).data ?? res
       }
       const t = this.stsToken!
-      this.ossClient = new OSS({
-        region: t.region,
-        accessKeyId: t.accessKeyId,
-        accessKeySecret: t.accessKeySecret,
-        stsToken: t.stsToken,
-        bucket: t.bucket,
-        refreshSTSToken: async () => {
-          const r = await fetchSts(this.currentAppId)
-          const info = (r as any).data ?? r
-          this.stsToken = info
-          return { accessKeyId: info.accessKeyId, accessKeySecret: info.accessKeySecret, stsToken: info.stsToken }
-        },
-        refreshSTSTokenInterval: 300_000,
-      })
+      if (t.provider === 'oss') {
+        this.ossClient = new OSS({
+          region: t.region,
+          endpoint: t.endpoint || undefined,
+          accessKeyId: t.accessKeyId,
+          accessKeySecret: t.accessKeySecret,
+          stsToken: t.stsToken,
+          bucket: t.bucket,
+          refreshSTSToken: async () => {
+            const r = await fetchSts(this.currentAppId)
+            const info = (r as any).data ?? r
+            this.stsToken = info
+            return { accessKeyId: info.accessKeyId, accessKeySecret: info.accessKeySecret, stsToken: info.stsToken }
+          },
+          refreshSTSTokenInterval: 300_000,
+        })
+      } else if (t.provider === 'cos') {
+        const COS = (await import('cos-js-sdk-v5')).default
+        this.cosClient = new COS({
+          getAuthorization: (_options: any, callback: any) => {
+            const token = this.stsToken!
+            callback({
+              TmpSecretId: token.tmpSecretId || token.accessKeyId,
+              TmpSecretKey: token.tmpSecretKey || token.accessKeySecret,
+              SecurityToken: token.sessionToken || token.stsToken,
+              StartTime: token.startTime,
+              ExpiredTime: token.expiredTime,
+            })
+          },
+        })
+      }
     },
 
     async upload(file: File, appId: number | null = null): Promise<FileInfo> {
-      if (!this.ossClient || appId !== this.currentAppId) await this.initOSS(appId)
+      if (!this.stsToken || appId !== this.currentAppId) await this.initStorage(appId)
       this.uploading = true
       this.uploadPercent = 0
       try {
-        // 并行提取 EXIF 和上传文件
-        const dir = this.stsToken?.dir ?? ''
-        const filePath = `${dir}/${Date.now()}_${file.name}`
-        const [, exifData] = await Promise.all([
-          this.ossClient!.put(filePath, file),
-          extractExif(file),
-        ])
-        this.uploadPercent = 95
-        const params: FileParam = {
-          path: filePath,
-          name: file.name,
-          size: file.size,
-          mime: file.type,
-          ...exifData,
+        const provider = this.stsToken?.provider
+        if (provider === 'local') {
+          const exifData = await extractExif(file)
+          this.uploadPercent = 50
+          const res = await uploadFile(file, {
+            name: file.name,
+            size: file.size,
+            mime: file.type,
+            ...exifData,
+          }, appId)
+          const info: FileInfo = (res as any).data ?? res
+          this.files.unshift(info)
+          this.uploadPercent = 100
+          return info
         }
-        const res = await saveFile(params)
-        const info: FileInfo = (res as any).data ?? res
-        this.files.unshift(info)
-        this.uploadPercent = 100
-        return info
+        if (provider === 'cos') {
+          if (!this.cosClient) await this.initStorage(appId)
+          return await this.uploadToCOS(file)
+        }
+        if (!this.ossClient) await this.initStorage(appId)
+        return await this.uploadToOSS(file)
       } finally {
         setTimeout(() => {
           this.uploading = false
           this.uploadPercent = 0
         }, 600)
       }
+    },
+
+    async uploadToOSS(file: File): Promise<FileInfo> {
+      // 并行提取 EXIF 和上传文件
+      const filePath = uploadPath(this.stsToken?.dir ?? '', file.name)
+      const [, exifData] = await Promise.all([
+        this.ossClient!.put(filePath, file),
+        extractExif(file),
+      ])
+      this.uploadPercent = 95
+      return await this.saveUploadedFile(file, filePath, exifData)
+    },
+
+    async uploadToCOS(file: File): Promise<FileInfo> {
+      const t = this.stsToken!
+      const filePath = uploadPath(t.dir ?? '', file.name)
+      const exifPromise = extractExif(file)
+      await new Promise<void>((resolve, reject) => {
+        this.cosClient!.putObject({
+          Bucket: t.bucket,
+          Region: t.region,
+          Key: filePath,
+          Body: file,
+          onProgress: (progressData: any) => {
+            this.uploadPercent = Math.min(90, Math.round((progressData.percent || 0) * 90))
+          },
+        }, (err: Error | null) => {
+          if (err) reject(err)
+          else resolve()
+        })
+      })
+      const exifData = await exifPromise
+      this.uploadPercent = 95
+      return await this.saveUploadedFile(file, filePath, exifData)
+    },
+
+    async saveUploadedFile(file: File, filePath: string, exifData: Partial<FileParam>): Promise<FileInfo> {
+      const params: FileParam = {
+        path: filePath,
+        name: file.name,
+        size: file.size,
+        mime: file.type,
+        ...exifData,
+      }
+      const res = await saveFile(params)
+      const info: FileInfo = (res as any).data ?? res
+      this.files.unshift(info)
+      this.uploadPercent = 100
+      return info
     },
 
     async fetchFiles() {
@@ -164,3 +238,9 @@ export const useFileStore = defineStore('file', {
 })
 
 export default useFileStore
+
+function uploadPath(dir: string, fileName: string) {
+  const prefix = dir.replace(/^\/+|\/+$/g, '')
+  const name = `${Date.now()}_${fileName}`
+  return prefix ? `${prefix}/${name}` : name
+}

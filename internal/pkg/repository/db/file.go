@@ -209,6 +209,35 @@ func (r *File) Delete(ctx context.Context, key string) error {
 	})
 }
 
+func (r *File) ListByDriverId(ctx context.Context, driverId uint64) ([]*model.File, error) {
+	rows, err := q(gowk.DB(ctx)).ListFilesByDriverId(ctx, pi(int64(driverId)))
+	if err != nil {
+		return nil, err
+	}
+	files := make([]*model.File, len(rows))
+	for i, row := range rows {
+		f, err := r.loadWithProcess(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+		files[i] = f
+	}
+	return files, nil
+}
+
+func (r *File) UpdateStorage(ctx context.Context, fileId, driverId uint64, dir, path string) error {
+	return q(gowk.DB(ctx)).UpdateFileStorage(ctx, idb.UpdateFileStorageParams{
+		DriverID: pi(int64(driverId)),
+		Dir:      pt(dir),
+		Path:     pt(path),
+		ID:       int32(fileId),
+	})
+}
+
+func (r *File) DeleteProcesses(ctx context.Context, fileId uint64) error {
+	return q(gowk.DB(ctx)).DeleteProcessesByFileId(ctx, pi(int64(fileId)))
+}
+
 func (r *File) loadWithProcess(ctx context.Context, row idb.File) (*model.File, error) {
 	m := toModelFile(row)
 	procs, err := q(gowk.DB(ctx)).GetProcessesByFileId(ctx, pi(int64(m.Id)))

@@ -184,9 +184,8 @@ function nextImage() {
 function selectApp(id: number | null) {
   appStore.selectApp(id)
   showAppDropdown.value = false
-  // 切换应用后重置 OSS 客户端（下次上传时重新初始化）
-  fileStore.ossClient = null
-  fileStore.stsToken = null
+  // 切换应用后重置上传客户端（下次上传时按 provider 重新初始化）
+  fileStore.resetUploadClient()
 }
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif']

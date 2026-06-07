@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-lg font-semibold text-zinc-900">存储驱动</h1>
-        <p class="text-sm text-zinc-500 mt-0.5">配置 OSS / COS / S3 等对象存储</p>
+        <p class="text-sm text-zinc-500 mt-0.5">配置 OSS / COS / 本地存储</p>
       </div>
       <button
         @click="openForm()"
@@ -39,10 +39,13 @@
               <span v-else class="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-400">停用</span>
             </div>
             <p class="text-xs text-zinc-400 mt-0.5 truncate">
-              {{ d.bucket }}{{ d.region ? ' · ' + d.region : '' }}{{ d.domain ? ' · ' + d.domain : '' }}
+              {{ d.provider === 'local' ? d.dir : d.bucket }}{{ d.region ? ' · ' + d.region : '' }}{{ d.domain ? ' · ' + d.domain : '' }}
             </p>
           </div>
           <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button @click="openMigrate(d)" class="p-1.5 rounded-md hover:bg-indigo-50 text-zinc-400 hover:text-indigo-500" title="迁移">
+              <ArrowRightLeft :size="13" />
+            </button>
             <button @click="openForm(d)" class="p-1.5 rounded-md hover:bg-zinc-100 text-zinc-400 hover:text-zinc-600" title="编辑">
               <Pencil :size="13" />
             </button>
@@ -70,53 +73,53 @@
                 <option v-for="p in PROVIDERS" :key="p.value" :value="p.value">{{ p.label }}</option>
               </select>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div v-if="!isLocal" class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-zinc-700 mb-1.5">Bucket <span class="text-red-400">*</span></label>
                 <input v-model="form.bucket" type="text" placeholder="my-bucket" required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
               <div>
                 <label class="block text-xs font-medium text-zinc-700 mb-1.5">Region</label>
-                <input v-model="form.region" type="text" placeholder="oss-cn-hangzhou" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <input v-model="form.region" type="text" :placeholder="isCOS ? 'ap-guangzhou' : 'oss-cn-hangzhou'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
             </div>
-            <div>
+            <div v-if="!isLocal">
               <label class="block text-xs font-medium text-zinc-700 mb-1.5">Endpoint</label>
-              <input v-model="form.endpoint" type="text" placeholder="https://oss-cn-hangzhou.aliyuncs.com" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              <input v-model="form.endpoint" type="text" :placeholder="isCOS ? 'https://bucket-appid.cos.ap-guangzhou.myqcloud.com' : 'https://oss-cn-hangzhou.aliyuncs.com'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
             </div>
-            <div>
+            <div v-if="!isLocal">
               <label class="block text-xs font-medium text-zinc-700 mb-1.5">STS Endpoint</label>
-              <input v-model="form.stsEndpoint" type="text" placeholder="https://sts.aliyuncs.com" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              <input v-model="form.stsEndpoint" type="text" :placeholder="isCOS ? 'https://sts.tencentcloudapi.com' : 'https://sts.aliyuncs.com'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div v-if="!isLocal" class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">AccessKey ID <span class="text-red-400">*</span></label>
-                <input v-model="form.key" type="text" placeholder="LTAI5t..." required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isCOS ? 'SecretId' : 'AccessKey ID' }} <span class="text-red-400">*</span></label>
+                <input v-model="form.key" type="text" :placeholder="isCOS ? 'AKID...' : 'LTAI5t...'" required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">AccessKey Secret <span class="text-red-400">*</span></label>
+                <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isCOS ? 'SecretKey' : 'AccessKey Secret' }} <span class="text-red-400">*</span></label>
                 <input v-model="form.secret" type="password" placeholder="••••••••" required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">上传目录 Dir</label>
-                <input v-model="form.dir" type="text" placeholder="images/" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isLocal ? '本地根目录 Dir' : '上传目录 Dir' }} <span v-if="isLocal" class="text-red-400">*</span></label>
+                <input v-model="form.dir" type="text" :placeholder="isLocal ? '/data/imgcloud' : 'images/'" :required="isLocal" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
-              <div>
+              <div v-if="!isLocal">
                 <label class="block text-xs font-medium text-zinc-700 mb-1.5">图片样式 Style</label>
-                <input v-model="form.style" type="text" placeholder="webp" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <input v-model="form.style" type="text" :placeholder="isCOS ? 'imageMogr2/format/webp' : 'webp'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
             </div>
-            <div>
+            <div v-if="!isLocal">
               <label class="block text-xs font-medium text-zinc-700 mb-1.5">访问域名 Domain</label>
               <input v-model="form.domain" type="text" placeholder="https://img.example.com" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
             </div>
-            <div>
+            <div v-if="!isLocal">
               <label class="block text-xs font-medium text-zinc-700 mb-1.5">CDN 域名</label>
               <input v-model="form.cdn" type="text" placeholder="https://cdn.example.com" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
             </div>
-            <div class="pt-2 border-t border-zinc-100">
+            <div v-if="!isLocal" class="pt-2 border-t border-zinc-100">
               <p class="text-xs font-medium text-zinc-500 mb-3">STS AssumeRole（可选）</p>
               <div class="space-y-3">
                 <div>
@@ -164,14 +167,60 @@
         </div>
       </div>
     </Teleport>
+
+    <!-- 迁移弹窗 -->
+    <Teleport to="body">
+      <div v-if="migrateSource" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" @click="closeMigrate" />
+        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+          <h3 class="text-base font-semibold text-zinc-900 mb-1">迁移文件</h3>
+          <p class="text-sm text-zinc-500 mb-5">
+            从 <span class="font-medium text-zinc-700">{{ providerLabel(migrateSource.provider) }}（{{ migrateSource.provider === 'local' ? migrateSource.dir : migrateSource.bucket }}）</span> 把所有未删除文件迁移到目标存储，衍生图会在目标存储重新生成。
+          </p>
+          <div class="space-y-4 mb-5">
+            <div>
+              <label class="block text-xs font-medium text-zinc-700 mb-1.5">目标驱动 <span class="text-red-400">*</span></label>
+              <select v-model="migrateTargetId" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 bg-white">
+                <option :value="0">请选择目标驱动</option>
+                <option v-for="d in migrateTargets" :key="d.id" :value="d.id">
+                  {{ providerLabel(d.provider) }} · {{ d.provider === 'local' ? d.dir : d.bucket }}{{ d.region ? ' · ' + d.region : '' }}
+                </option>
+              </select>
+            </div>
+            <label class="flex items-center gap-2 text-sm text-zinc-700 cursor-pointer">
+              <input v-model="migrateDeleteSource" type="checkbox" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500/20" />
+              迁移成功后删除源存储中的文件
+            </label>
+            <div v-if="migrateResult" class="rounded-lg bg-zinc-50 border border-zinc-100 px-4 py-3 text-xs text-zinc-600 space-y-1">
+              <div class="flex justify-between"><span>总计</span><span class="font-medium text-zinc-800">{{ migrateResult.total }}</span></div>
+              <div class="flex justify-between"><span class="text-emerald-600">已迁移</span><span class="font-medium">{{ migrateResult.migrated }}</span></div>
+              <div class="flex justify-between"><span>已跳过</span><span>{{ migrateResult.skipped }}</span></div>
+              <div class="flex justify-between"><span class="text-red-500">失败</span><span class="font-medium">{{ migrateResult.failed }}</span></div>
+              <div v-if="migrateResult.failures?.length" class="mt-2 pt-2 border-t border-zinc-200 max-h-32 overflow-y-auto space-y-1">
+                <div v-for="(f, i) in migrateResult.failures" :key="i" class="text-zinc-500 truncate" :title="f.error">
+                  #{{ f.fileId }} {{ f.path }} - {{ f.error }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <button @click="closeMigrate" class="flex-1 px-4 py-2 text-sm font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg">{{ migrateResult ? '关闭' : '取消' }}</button>
+            <button v-if="!migrateResult" @click="doMigrate" :disabled="migrating || !migrateTargetId" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg flex items-center justify-center gap-2">
+              <Loader2 v-if="migrating" :size="14" class="animate-spin" />
+              开始迁移
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { HardDrive, Plus, Cloud, Pencil, Trash2, X, Loader2 } from 'lucide-vue-next'
-import { getDriverList, addDriver, updateDriver, deleteDriver } from '@/api/driver'
-import type { DriverInfo, DriverParams } from '@/types/driver'
+import { computed, ref, onMounted } from 'vue'
+import { HardDrive, Plus, Cloud, Pencil, Trash2, X, Loader2, ArrowRightLeft } from 'lucide-vue-next'
+import { getDriverList, addDriver, updateDriver, deleteDriver, migrateDriver } from '@/api/driver'
+import type { DriverInfo, DriverParams, MigrationResult } from '@/types/driver'
 import { PROVIDERS } from '@/types/driver'
 import { toast } from '@/composables/useToast'
 
@@ -189,6 +238,8 @@ const emptyForm = (): DriverParams => ({
   durationSeconds: undefined, roleArn: undefined, roleSessionName: undefined,
 })
 const form = ref<DriverParams>(emptyForm())
+const isLocal = computed(() => form.value.provider === 'local')
+const isCOS = computed(() => form.value.provider === 'cos')
 
 function providerLabel(p: string) {
   return PROVIDERS.find(x => x.value === p)?.label ?? p
@@ -228,6 +279,20 @@ async function submitForm() {
       roleArn: form.value.roleArn || undefined,
       roleSessionName: form.value.roleSessionName || undefined,
     }
+    if (params.provider === 'local') {
+      params.bucket = ''
+      params.region = ''
+      params.endpoint = ''
+      params.stsEndpoint = ''
+      params.key = ''
+      params.secret = ''
+      params.style = ''
+      params.domain = ''
+      params.cdn = ''
+      params.durationSeconds = undefined
+      params.roleArn = undefined
+      params.roleSessionName = undefined
+    }
     if (editing.value) {
       const res = await updateDriver(editing.value.id, params)
       const updated: DriverInfo = (res as any).data ?? res
@@ -254,6 +319,50 @@ async function doDelete() {
     deleteTarget.value = null
   } catch { toast.error('删除失败') }
   finally { deleting.value = false }
+}
+
+const migrateSource = ref<DriverInfo | null>(null)
+const migrateTargetId = ref<number>(0)
+const migrateDeleteSource = ref(false)
+const migrating = ref(false)
+const migrateResult = ref<MigrationResult | null>(null)
+
+const migrateTargets = computed(() =>
+  drivers.value.filter(d => d.id !== migrateSource.value?.id),
+)
+
+function openMigrate(driver: DriverInfo) {
+  migrateSource.value = driver
+  migrateTargetId.value = 0
+  migrateDeleteSource.value = false
+  migrateResult.value = null
+}
+
+function closeMigrate() {
+  migrateSource.value = null
+  migrateTargetId.value = 0
+  migrateDeleteSource.value = false
+  migrateResult.value = null
+}
+
+async function doMigrate() {
+  if (!migrateSource.value || !migrateTargetId.value) return
+  migrating.value = true
+  try {
+    const res = await migrateDriver({
+      sourceDriverId: migrateSource.value.id,
+      targetDriverId: migrateTargetId.value,
+      deleteSource: migrateDeleteSource.value,
+    })
+    migrateResult.value = (res as any).data ?? res
+    const r = migrateResult.value!
+    if (r.failed > 0) {
+      toast.error(`迁移完成：成功 ${r.migrated}，失败 ${r.failed}`)
+    } else {
+      toast.success(`迁移完成：成功 ${r.migrated}，跳过 ${r.skipped}`)
+    }
+  } catch { toast.error('迁移失败') }
+  finally { migrating.value = false }
 }
 
 onMounted(fetchDrivers)

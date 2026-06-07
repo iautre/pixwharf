@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { DriverInfo, DriverParams, STSToken } from '@/types/driver'
+import type { DriverInfo, DriverParams, MigrateParams, MigrationResult, STSToken } from '@/types/driver'
 
 export function getDriverList() {
   return axios.get<DriverInfo[]>('/api/driver')
@@ -19,4 +19,8 @@ export function deleteDriver(id: number) {
 
 export function getStsToken() {
   return axios.get<STSToken>('/api/file/sts')
+}
+
+export function migrateDriver(data: MigrateParams) {
+  return axios.post<MigrationResult>('/api/file/migrate', data)
 }

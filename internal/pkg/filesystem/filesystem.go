@@ -5,6 +5,8 @@ import (
 
 	"github.com/iautre/imgcloud/internal/pkg/constant"
 	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver"
+	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver/cos"
+	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver/local"
 	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver/oss"
 	"github.com/iautre/imgcloud/internal/pkg/model"
 )
@@ -20,6 +22,10 @@ func NewFileSystem(driver *model.Driver) (driver.Handler, error) {
 	switch driver.Provider {
 	case constant.DRIVER_PROVIDER_OSS:
 		return oss.NewDriver(driver)
+	case constant.DRIVER_PROVIDER_COS:
+		return cos.NewDriver(driver)
+	case constant.DRIVER_PROVIDER_LOCAL:
+		return local.NewDriver(driver)
 	default:
 		return nil, errors.New("获取驱动异常")
 	}

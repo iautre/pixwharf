@@ -64,10 +64,11 @@ func Routers() *gin.Engine {
 		fileHandler.Save)
 	api.POST("/file/upload",
 		middleware.CheckUploadFileMiddleware(),
-		middleware.CheckAppMiddleware(),
+		middleware.CheckUserAppMiddleware(),
 		middleware.CheckDriverMiddleware(),
 		fileHandler.Upload)
 	api.POST("/file/process", fileHandler.Process)
+	api.POST("/file/migrate", fileHandler.Migrate)
 	api.DELETE("file/:name", fileHandler.Delete)
 	api.GET("/app", appHandler.List)
 	api.POST("/app", appHandler.Add)

@@ -9,6 +9,20 @@ export function saveFile(data: FileParam) {
   return axios.post<FileInfo>('/api/file/sts', data)
 }
 
+export function uploadFile(file: File, data: Partial<FileParam>, appId: number | null = null) {
+  const form = new FormData()
+  form.append('file', file)
+  Object.entries(data).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      form.append(key, String(value))
+    }
+  })
+  return axios.post<FileInfo>('/api/file/upload', form, {
+    params: appId ? { appId } : undefined,
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
 export function getFileList() {
   return axios.get<FileInfo[]>('/api/file')
 }

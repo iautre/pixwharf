@@ -71,6 +71,14 @@ func (s *ProcessService) Process(ctx context.Context, fileId uint64, processType
 	if err != nil {
 		return err
 	}
+	var fileService FileService
+	fs, driver, err := fileService.GetFileSystemById(ctx, file.DriverId)
+	if err != nil {
+		return err
+	}
+	if driver.Provider == constant.DRIVER_PROVIDER_LOCAL {
+		return nil
+	}
 	process, has := file.Process[processType]
 	if has && !reset {
 		return nil
@@ -85,11 +93,6 @@ func (s *ProcessService) Process(ctx context.Context, fileId uint64, processType
 	// 标记处理中
 	fileRepository.Process(ctx, process)
 
-	var fileService FileService
-	fs, driver, err := fileService.GetFileSystemById(ctx, file.DriverId)
-	if err != nil {
-		return err
-	}
 	if has && reset && file.Path != process.Path {
 		if err := fs.Delete(ctx, []string{process.Path}); err != nil {
 			return err

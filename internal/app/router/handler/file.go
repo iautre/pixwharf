@@ -3,8 +3,10 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
@@ -49,13 +51,23 @@ func (c *FileHandler) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
 	var svc service.FileService
-	fileUrl, isImg, err := svc.GetRedirectUrl(ctx, key, tp)
+	fileUrl, isImg, localFile, err := svc.GetRedirectUrl(ctx, key, tp)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			ctx.AbortWithStatus(http.StatusNotFound)
 			return
 		}
 		ctx.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+	if localFile {
+		size, mime, body, err := svc.Get(ctx, key, tp)
+		if err != nil {
+			ctx.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+		defer body.Close()
+		ctx.DataFromReader(http.StatusOK, size, mime, body, nil)
 		return
 	}
 	if !isImg {
@@ -178,7 +190,10 @@ func (c *FileHandler) Upload(ctx *gin.Context) {
 		return
 	}
 	defer file.Close()
-	res, err := svc.Upload(ctx, file, fh)
+	params := bindUploadParams(ctx, fh)
+	svc.BizName = params.BizName
+	svc.BizKey = params.BizKey
+	res, err := svc.Upload(ctx, file, fh, params)
 	if err != nil {
 		ctx.Error(err)
 		return
@@ -190,6 +205,48 @@ func (c *FileHandler) Upload(ctx *gin.Context) {
 		Key:  res.GetKey(),
 		Md5:  res.Md5,
 	})
+}
+
+func bindUploadParams(ctx *gin.Context, fh *multipart.FileHeader) *dto.SaveFileParams {
+	params := &dto.SaveFileParams{
+		Name:    formValue(ctx, "name", fh.Filename),
+		Size:    fh.Size,
+		Mime:    formValue(ctx, "mime", fh.Header.Get("Content-Type")),
+		BizName: formValue(ctx, "bizName", ""),
+		BizKey:  formValue(ctx, "bizKey", ""),
+	}
+	params.Make = formValue(ctx, "make", "")
+	params.Model = formValue(ctx, "model", "")
+	params.LensModel = formValue(ctx, "lensModel", "")
+	params.Software = formValue(ctx, "software", "")
+	params.FNumber = formValue(ctx, "fNumber", "")
+	params.ExposureTime = formValue(ctx, "exposureTime", "")
+	params.ISO = formInt(ctx, "iso")
+	params.FocalLength = formValue(ctx, "focalLength", "")
+	params.DateTaken = formValue(ctx, "dateTaken", "")
+	params.Latitude = formFloat(ctx, "latitude")
+	params.Longitude = formFloat(ctx, "longitude")
+	params.Altitude = formFloat(ctx, "altitude")
+	params.ImgWidth = formInt(ctx, "imgWidth")
+	params.ImgHeight = formInt(ctx, "imgHeight")
+	return params
+}
+
+func formValue(ctx *gin.Context, key, fallback string) string {
+	if v := ctx.PostForm(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func formInt(ctx *gin.Context, key string) int {
+	v, _ := strconv.Atoi(ctx.PostForm(key))
+	return v
+}
+
+func formFloat(ctx *gin.Context, key string) float64 {
+	v, _ := strconv.ParseFloat(ctx.PostForm(key), 64)
+	return v
 }
 
 func (c *FileHandler) Update(ctx *gin.Context) {
@@ -211,6 +268,21 @@ func (c *FileHandler) Update(ctx *gin.Context) {
 		return
 	}
 	gowk.Success(ctx, nil)
+}
+
+func (c *FileHandler) Migrate(ctx *gin.Context) {
+	var params dto.MigrateParams
+	if err := ctx.ShouldBindJSON(&params); err != nil {
+		ctx.Error(err)
+		return
+	}
+	var svc service.MigrationService
+	result, err := svc.Migrate(ctx, &params)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
+	gowk.Success(ctx, result)
 }
 
 func (c *FileHandler) AIRecognize(ctx *gin.Context) {

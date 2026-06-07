@@ -318,6 +318,86 @@ func (q *Queries) ListFiles(ctx context.Context) ([]File, error) {
 	return items, nil
 }
 
+const listFilesByDriverId = `-- name: ListFilesByDriverId :many
+SELECT id, key, mime, name, ext, path, dir, width, height, md5, sha256, size, user_id, app_id, driver_id, created, deleted, remark, old_key, meta, tags
+FROM file
+WHERE driver_id = $1
+  AND deleted IS NULL
+ORDER BY id ASC
+`
+
+func (q *Queries) ListFilesByDriverId(ctx context.Context, driverID pgtype.Int4) ([]File, error) {
+	rows, err := q.db.Query(ctx, listFilesByDriverId, driverID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.Key,
+			&i.Mime,
+			&i.Name,
+			&i.Ext,
+			&i.Path,
+			&i.Dir,
+			&i.Width,
+			&i.Height,
+			&i.Md5,
+			&i.Sha256,
+			&i.Size,
+			&i.UserID,
+			&i.AppID,
+			&i.DriverID,
+			&i.Created,
+			&i.Deleted,
+			&i.Remark,
+			&i.OldKey,
+			&i.Meta,
+			&i.Tags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateFileStorage = `-- name: UpdateFileStorage :exec
+UPDATE file
+SET driver_id = $1,
+    dir       = $2,
+    path      = $3
+WHERE id = $4
+`
+
+type UpdateFileStorageParams struct {
+	DriverID pgtype.Int4 `json:"driver_id"`
+	Dir      pgtype.Text `json:"dir"`
+	Path     pgtype.Text `json:"path"`
+	ID       int32       `json:"id"`
+}
+
+func (q *Queries) UpdateFileStorage(ctx context.Context, arg UpdateFileStorageParams) error {
+	_, err := q.db.Exec(ctx, updateFileStorage, arg.DriverID, arg.Dir, arg.Path, arg.ID)
+	return err
+}
+
+const deleteProcessesByFileId = `-- name: DeleteProcessesByFileId :exec
+DELETE FROM file_process
+WHERE file_id = $1
+`
+
+func (q *Queries) DeleteProcessesByFileId(ctx context.Context, fileID pgtype.Int4) error {
+	_, err := q.db.Exec(ctx, deleteProcessesByFileId, fileID)
+	return err
+}
+
 const softDeleteFile = `-- name: SoftDeleteFile :exec
 UPDATE file
 SET deleted = $1
