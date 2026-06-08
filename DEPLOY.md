@@ -12,20 +12,28 @@
 | `REDIS_DB` | 可选，默认 0 | |
 | `HTTP_SERVER_ADDR` | 监听地址，默认 :80 | `:80` |
 | `SERVER_DOMAIN` | 前端用，域名 | `https://p1.example.com` |
-| `AUTH_MODE` | 不设=原生；`local`=本地 auth；`remote`=远程 auth | |
-| `AUTH_GRPC_ADDR` | `AUTH_MODE=remote` 时必填，auth gRPC 地址 | `auth:50051` |
+| `AUTH_GRPC_ADDR` | 必填，远程 auth gRPC 地址（embed client-only） | `auth:50051` |
 
 ## 构建
 
-在**包含 imgcloud、auth、gowk 的父目录**下执行：
+在**包含 imgcloud 的父目录**下执行（gowk、auth 按 `go.mod` / `go.sum` 从远程拉取，无需本地 `../auth`、`../gowk`）：
 
 ```bash
+# 须先在 imgcloud/front 构建前端产物
+cd imgcloud/front && pnpm build && cd ../..
+
 docker build -f imgcloud/Dockerfile -t imgcloud .
+```
+
+或使用 Makefile（从 imgcloud 目录）：
+
+```bash
+make build
 ```
 
 ## 运行
 
-直接使用现有 Postgres、Redis，传入连接信息即可：
+直接使用现有 Postgres、Redis、auth gRPC，传入连接信息即可：
 
 ```bash
 docker run -d -p 80:80 \
@@ -33,13 +41,13 @@ docker run -d -p 80:80 \
   -e REDIS_ADDR="现有redis主机:6379" \
   -e REDIS_PASSWORD="" \
   -e SERVER_DOMAIN=https://p1.example.com \
+  -e AUTH_GRPC_ADDR=auth:50051 \
   --name imgcloud \
   imgcloud
 ```
 
-远程 auth 时增加：
+生产一键部署（需本地 `.env` 或命令行提供 `DATABASE_DSN`）：
 
 ```bash
-  -e AUTH_MODE=remote \
-  -e AUTH_GRPC_ADDR=auth服务:50051
+make deploy DATABASE_DSN='postgres://...'
 ```

@@ -26,7 +26,7 @@ func Routers() *gin.Engine {
 		driverHandler handler.DriverHandler
 	)
 
-	// auth 路由挂载 + 中间件 + 登录入口（local/remote 模式内部处理，对前端透明）
+	// auth 路由挂载 + 中间件 + 登录入口（远程 gRPC，需 AUTH_GRPC_ADDR）
 	mw := auth.Setup(router, "/api/auth")
 
 	// 文件访问（无需鉴权）

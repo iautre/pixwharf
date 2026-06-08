@@ -4,12 +4,11 @@ PORT              ?= 80
 HTTP_SERVER_ADDR  ?= :$(PORT)
 REDIS_ADDR        ?= redis:6379
 SERVER_DOMAIN     ?= https://p1.example.com
-AUTH_MODE         ?= remote
 AUTH_GRPC_ADDR    ?= auth:50051
 
 .PHONY: build deploy restart logs stop check-env
 
-## 本地构建镜像（从父目录执行，满足 auth/gowk replace 依赖）
+## 本地构建镜像（从父目录执行，gowk/auth 按 go.mod 远程拉取）
 build:
 	cd .. && docker build --platform linux/amd64 -f imgcloud/Dockerfile -t $(IMAGE) .
 
@@ -33,7 +32,6 @@ restart: check-env
 			-e DATABASE_DSN="$(DATABASE_DSN)" \
 			-e REDIS_ADDR="$(REDIS_ADDR)" \
 			-e SERVER_DOMAIN="$(SERVER_DOMAIN)" \
-			-e AUTH_MODE="$(AUTH_MODE)" \
 			-e AUTH_GRPC_ADDR="$(AUTH_GRPC_ADDR)" \
 			$(IMAGE):latest \
 	'

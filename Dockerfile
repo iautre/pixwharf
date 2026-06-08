@@ -1,25 +1,20 @@
 # 前端在本地构建（pnpm build），再 rsync front/dist 到服务器，Docker 直接使用产物
 # 运行时配置仅通过环境变量，不需要 conf.toml（见 .dockerignore）
 #
-# 构建须在包含 imgcloud、auth、gowk 的父目录执行，以满足 go replace 依赖：
+# 构建须在包含 imgcloud 的父目录执行：
 #   cd /path/to/parent && docker build -f imgcloud/Dockerfile -t imgcloud .
 
 # ── Stage 1: 构建 Go 二进制 ────────────────────────────────────────────────────
-FROM golang:1.26-alpine AS go-builder
+FROM golang:1.26.4-alpine AS go-builder
 
-WORKDIR /app
 COPY imgcloud /app/imgcloud
-COPY auth /app/auth
-COPY gowk /app/gowk
 
 WORKDIR /app/imgcloud
 
-ENV GOWORK=off \
-    GO111MODULE=on \
-    GOPROXY=https://goproxy.io,direct \
-    CGO_ENABLED=0 \
-    GOOS=linux \
-    GOTOOLCHAIN=local
+ENV CGO_ENABLED=0
+ENV GOOS=linux
+ENV GOARCH=amd64
+ENV GOPROXY=https://goproxy.io,direct
 
 RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories \
     && apk update && apk upgrade \
@@ -28,7 +23,9 @@ RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
 # 将本地预构建的前端产物写入 embed 路径（须先在 imgcloud 下执行前端构建）
 COPY imgcloud/front/dist /app/imgcloud/web/dist
 
-RUN go build -ldflags "-s -w" -o server_temp . \
+# 删除 go.work，纯 module 模式构建：gowk 与 auth 均按 go.mod / go.sum 从远程拉取。
+RUN rm -f go.work go.work.sum \
+    && go build -ldflags "-s -w" -o server_temp . \
     && upx -9 server_temp -o server \
     && rm -f server_temp
 
