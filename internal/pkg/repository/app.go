@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 
-	"github.com/iautre/imgcloud/internal/pkg/model"
-	"github.com/iautre/imgcloud/internal/pkg/repository/db"
+	"github.com/iautre/imgagent/internal/pkg/model"
+	"github.com/iautre/imgagent/internal/pkg/repository/db"
 )
 
 type AppRepository interface {

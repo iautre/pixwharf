@@ -10,10 +10,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/app/service"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
-	"github.com/iautre/imgcloud/internal/pkg/dto"
-	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/iautre/imgagent/internal/app/service"
+	"github.com/iautre/imgagent/internal/pkg/constant"
+	"github.com/iautre/imgagent/internal/pkg/dto"
+	"github.com/iautre/imgagent/internal/pkg/model"
 	"github.com/jackc/pgx/v5"
 )
 

@@ -7,9 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 	auth "github.com/iautre/auth/pkg/embed"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/app/middleware"
-	"github.com/iautre/imgcloud/internal/app/router/handler"
-	"github.com/iautre/imgcloud/web"
+	"github.com/iautre/imgagent/internal/app/middleware"
+	"github.com/iautre/imgagent/internal/app/router/handler"
+	"github.com/iautre/imgagent/web"
 )
 
 func Routers() *gin.Engine {

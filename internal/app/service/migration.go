@@ -8,12 +8,12 @@ import (
 	"path"
 
 	auth "github.com/iautre/auth/pkg/embed"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
-	"github.com/iautre/imgcloud/internal/pkg/dto"
-	"github.com/iautre/imgcloud/internal/pkg/filesystem"
-	"github.com/iautre/imgcloud/internal/pkg/filesystem/driver"
-	"github.com/iautre/imgcloud/internal/pkg/model"
-	"github.com/iautre/imgcloud/internal/pkg/repository"
+	"github.com/iautre/imgagent/internal/pkg/constant"
+	"github.com/iautre/imgagent/internal/pkg/dto"
+	"github.com/iautre/imgagent/internal/pkg/filesystem"
+	"github.com/iautre/imgagent/internal/pkg/filesystem/driver"
+	"github.com/iautre/imgagent/internal/pkg/model"
+	"github.com/iautre/imgagent/internal/pkg/repository"
 )
 
 // MigrationService 在不同存储驱动之间迁移文件

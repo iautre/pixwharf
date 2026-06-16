@@ -4,10 +4,10 @@ import (
 	"context"
 
 	auth "github.com/iautre/auth/pkg/embed"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
-	"github.com/iautre/imgcloud/internal/pkg/dto"
-	"github.com/iautre/imgcloud/internal/pkg/model"
-	"github.com/iautre/imgcloud/internal/pkg/repository"
+	"github.com/iautre/imgagent/internal/pkg/constant"
+	"github.com/iautre/imgagent/internal/pkg/dto"
+	"github.com/iautre/imgagent/internal/pkg/model"
+	"github.com/iautre/imgagent/internal/pkg/repository"
 )
 
 type AppService struct{}

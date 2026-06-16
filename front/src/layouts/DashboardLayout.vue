@@ -7,7 +7,7 @@
         <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
           <Cloud :size="16" class="text-white" />
         </div>
-        <span class="font-semibold text-zinc-900 text-sm">ImgCloud</span>
+        <span class="font-semibold text-zinc-900 text-sm">ImgAgent</span>
       </div>
 
       <!-- Nav -->

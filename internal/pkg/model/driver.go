@@ -2,8 +2,8 @@ package model
 
 import (
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
-	"github.com/iautre/imgcloud/internal/pkg/types"
+	"github.com/iautre/imgagent/internal/pkg/constant"
+	"github.com/iautre/imgagent/internal/pkg/types"
 )
 
 type Driver struct {

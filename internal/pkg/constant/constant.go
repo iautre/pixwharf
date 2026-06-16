@@ -1,7 +1,7 @@
 package constant
 
 import (
-	"github.com/iautre/imgcloud/internal/pkg/types"
+	"github.com/iautre/imgagent/internal/pkg/types"
 )
 
 const (

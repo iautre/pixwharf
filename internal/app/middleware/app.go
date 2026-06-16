@@ -5,8 +5,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	auth "github.com/iautre/auth/pkg/embed"
-	"github.com/iautre/imgcloud/internal/app/service"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgagent/internal/app/service"
+	"github.com/iautre/imgagent/internal/pkg/constant"
 )
 
 // 校验应用（外部 AppKey 方式）

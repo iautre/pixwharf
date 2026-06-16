@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iautre/imgcloud/internal/pkg/model"
+	"github.com/iautre/imgagent/internal/pkg/model"
 	tcos "github.com/tencentyun/cos-go-sdk-v5"
 	qsts "github.com/tencentyun/qcloud-cos-sts-sdk/go"
 )
@@ -166,7 +166,7 @@ func (d *Driver) GetSTS(ctx context.Context) (*model.STS, error) {
 			opt.RoleSessionName = *d.model.AssumeRole.RoleSessionName
 		}
 		if opt.RoleSessionName == "" {
-			opt.RoleSessionName = "imgcloud-session"
+			opt.RoleSessionName = "imgagent-session"
 		}
 		res, err = d.stsClient.GetRoleCredential(opt)
 	} else {

@@ -2,8 +2,8 @@ package server
 
 import (
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/app/router"
-	"github.com/iautre/imgcloud/migrations"
+	"github.com/iautre/imgagent/internal/app/router"
+	"github.com/iautre/imgagent/migrations"
 )
 
 func Run() {

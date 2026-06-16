@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/iautre/imgcloud/bootstrap/server"
+	"github.com/iautre/imgagent/bootstrap/server"
 )
 
 func main() {

@@ -1,4 +1,4 @@
-module github.com/iautre/imgcloud
+module github.com/iautre/imgagent
 
 go 1.26.4
 

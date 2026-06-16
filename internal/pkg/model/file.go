@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgcloud/internal/pkg/constant"
+	"github.com/iautre/imgagent/internal/pkg/constant"
 )
 
 // ExifMeta 存储从图片提取的 EXIF 元数据
