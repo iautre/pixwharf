@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	auth "github.com/iautre/auth/pkg/embed"
 	"github.com/iautre/gowk"
+	"github.com/iautre/imgagent/internal/app/mcpserver"
 	"github.com/iautre/imgagent/internal/app/middleware"
 	"github.com/iautre/imgagent/internal/app/router/handler"
 	"github.com/iautre/imgagent/web"
@@ -28,6 +29,11 @@ func Routers() *gin.Engine {
 
 	// auth 路由挂载 + 中间件 + 登录入口（远程 gRPC，需 AUTH_GRPC_ADDR）
 	mw := auth.Setup(router, "/api/auth")
+
+	// MCP（Streamable HTTP）挂到主服务，复用同一端口。
+	// tool 直连 internal/app/service，鉴权与受保护 HTTP 接口一致（mw.Login + mw.UserAuth，
+	// 后者把 *User 写入 context 供 service 做用户隔离）。
+	gowk.SetupMCP(router, "/mcp", mcpserver.NewProvider(), mw.Login, mw.UserAuth)
 
 	// 文件访问（无需鉴权）
 	router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileHandler.Redirect)

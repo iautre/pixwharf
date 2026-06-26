@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/iautre/imgagent/bootstrap/server"
+	"github.com/iautre/imgagent/cmd"
 )
 
 func main() {
-	server.Run()
+	cmd.Run()
 }

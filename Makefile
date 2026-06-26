@@ -6,6 +6,9 @@ REDIS_ADDR        ?= redis:6379
 SERVER_DOMAIN     ?= https://p1.example.com
 AUTH_GRPC_ADDR    ?= auth:50051
 
+# 部署密钥从 gitignore 的 .env 读取（DATABASE_DSN 等）
+-include .env
+
 .PHONY: build deploy restart logs stop check-env
 
 ## 本地构建镜像（从父目录执行，gowk/auth 按 go.mod 远程拉取）
