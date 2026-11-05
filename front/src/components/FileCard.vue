@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Link, Code, Trash2, FileIcon } from 'lucide-vue-next'
+import { Link, Code, Trash2, FileIcon } from '@lucide/vue'
 import { toast } from '@/composables/useToast'
 import type { FileInfo } from '@/types/file'
 

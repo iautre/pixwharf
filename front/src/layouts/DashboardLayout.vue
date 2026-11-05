@@ -7,7 +7,7 @@
         <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
           <Cloud :size="16" class="text-white" />
         </div>
-        <span class="font-semibold text-zinc-900 text-sm">ImgAgent</span>
+        <span class="font-semibold text-zinc-900 text-sm">Pixwharf</span>
       </div>
 
       <!-- Nav -->
@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Cloud, Images, HardDrive, Layers, Code2, LogOut } from 'lucide-vue-next'
+import { Cloud, Images, HardDrive, Layers, Code2, LogOut } from '@lucide/vue'
 import { useUserStore } from '@/store/modules/user'
 
 const router = useRouter()

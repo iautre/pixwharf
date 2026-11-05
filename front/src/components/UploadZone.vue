@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { UploadCloud } from 'lucide-vue-next'
+import { UploadCloud } from '@lucide/vue'
 
 const props = defineProps<{ uploading: boolean; percent: number }>()
 const emit = defineEmits<{ files: [files: File[]] }>()

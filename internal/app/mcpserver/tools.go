@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/iautre/imgagent/internal/app/service"
+	"github.com/iautre/pixwharf/internal/app/service"
 	mcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

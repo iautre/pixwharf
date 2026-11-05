@@ -13,7 +13,7 @@ import (
 	sts "github.com/alibabacloud-go/sts-20150401/v2/client"
 	util "github.com/alibabacloud-go/tea-utils/v2/service"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/iautre/imgagent/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/pkg/model"
 )
 
 // Driver 阿里云OSS策略适配器

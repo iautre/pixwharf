@@ -1,4 +1,4 @@
-IMAGE             := imgagent
+IMAGE             := pixwharf
 SERVER            ?= deploy@upload.example.com
 PORT              ?= 80
 HTTP_SERVER_ADDR  ?= :$(PORT)
@@ -13,7 +13,7 @@ AUTH_GRPC_ADDR    ?= auth:50051
 
 ## 本地构建镜像（从父目录执行，gowk/auth 按 go.mod 远程拉取）
 build:
-	cd .. && docker build --platform linux/amd64 -f imgagent/Dockerfile -t $(IMAGE) .
+	cd .. && docker build --platform linux/amd64 -f pixwharf/Dockerfile -t $(IMAGE) .
 
 ## 构建 → 传输 → 服务器重启容器（一键部署）
 deploy: build
@@ -43,7 +43,7 @@ restart: check-env
 
 check-env:
 ifndef DATABASE_DSN
-	$(error DATABASE_DSN is required. Usage: make restart DATABASE_DSN='postgres://user:pass@host:5432/imgagent?pool_max_conns=20')
+	$(error DATABASE_DSN is required. Usage: make restart DATABASE_DSN='postgres://user:pass@host:5432/pixwharf?pool_max_conns=20')
 endif
 
 ## 查看服务器容器日志

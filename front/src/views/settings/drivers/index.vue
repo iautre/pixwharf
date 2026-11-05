@@ -104,7 +104,7 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isLocal ? '本地根目录 Dir' : '上传目录 Dir' }} <span v-if="isLocal" class="text-red-400">*</span></label>
-                <input v-model="form.dir" type="text" :placeholder="isLocal ? '/data/imgagent' : 'images/'" :required="isLocal" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <input v-model="form.dir" type="text" :placeholder="isLocal ? '/data/pixwharf' : 'images/'" :required="isLocal" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </div>
               <div v-if="!isLocal">
                 <label class="block text-xs font-medium text-zinc-700 mb-1.5">图片样式 Style</label>
@@ -132,7 +132,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-zinc-700 mb-1.5">RoleSessionName</label>
-                  <input v-model="form.roleSessionName" type="text" placeholder="imgagent-session" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                  <input v-model="form.roleSessionName" type="text" placeholder="pixwharf-session" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
                 </div>
               </div>
             </div>
@@ -218,7 +218,7 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
-import { HardDrive, Plus, Cloud, Pencil, Trash2, X, Loader2, ArrowRightLeft } from 'lucide-vue-next'
+import { HardDrive, Plus, Cloud, Pencil, Trash2, X, Loader2, ArrowRightLeft } from '@lucide/vue'
 import { getDriverList, addDriver, updateDriver, deleteDriver, migrateDriver } from '@/api/driver'
 import type { DriverInfo, DriverParams, MigrationResult } from '@/types/driver'
 import { PROVIDERS } from '@/types/driver'

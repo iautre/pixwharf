@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/iautre/gowk"
-	idb "github.com/iautre/imgagent/internal/db"
-	"github.com/iautre/imgagent/internal/pkg/model"
+	idb "github.com/iautre/pixwharf/internal/db"
+	"github.com/iautre/pixwharf/internal/pkg/model"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 

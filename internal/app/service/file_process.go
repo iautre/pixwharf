@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/iautre/imgagent/internal/pkg/constant"
-	"github.com/iautre/imgagent/internal/pkg/model"
-	"github.com/iautre/imgagent/internal/pkg/repository"
+	"github.com/iautre/pixwharf/internal/pkg/constant"
+	"github.com/iautre/pixwharf/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/pkg/repository"
 )
 
 // channel 在结构体初始化时创建，避免 nil channel 竞态问题

@@ -2,8 +2,8 @@ package db
 
 import (
 	"github.com/iautre/gowk"
-	idb "github.com/iautre/imgagent/internal/db"
-	"github.com/iautre/imgagent/internal/pkg/types"
+	idb "github.com/iautre/pixwharf/internal/db"
+	"github.com/iautre/pixwharf/internal/pkg/types"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 

@@ -191,7 +191,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { X, ChevronLeft, ChevronRight, Copy, Code, MapPin, Save, Sparkles } from 'lucide-vue-next'
+import { X, ChevronLeft, ChevronRight, Copy, Code, MapPin, Save, Sparkles } from '@lucide/vue'
 import { toast } from '@/composables/useToast'
 import { updateFileMeta, aiRecognizeFile } from '@/api/file'
 import { useFileStore } from '@/store/modules/file'

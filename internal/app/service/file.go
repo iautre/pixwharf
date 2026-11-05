@@ -14,12 +14,12 @@ import (
 	"path"
 	"strings"
 
-	"github.com/iautre/imgagent/internal/pkg/constant"
-	"github.com/iautre/imgagent/internal/pkg/dto"
-	"github.com/iautre/imgagent/internal/pkg/filesystem"
-	"github.com/iautre/imgagent/internal/pkg/filesystem/driver"
-	"github.com/iautre/imgagent/internal/pkg/model"
-	"github.com/iautre/imgagent/internal/pkg/repository"
+	"github.com/iautre/pixwharf/internal/pkg/constant"
+	"github.com/iautre/pixwharf/internal/pkg/dto"
+	"github.com/iautre/pixwharf/internal/pkg/filesystem"
+	"github.com/iautre/pixwharf/internal/pkg/filesystem/driver"
+	"github.com/iautre/pixwharf/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/pkg/repository"
 	_ "golang.org/x/image/bmp"
 )
 

@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Cloud, Phone, Lock, Loader2 } from 'lucide-vue-next'
+import { Cloud, Phone, Lock, Loader2 } from '@lucide/vue'
 import { login } from '@/api/user'
 import { useUserStore } from '@/store/modules/user'
 import { TOKEN_KEY } from '@/common/constant'

@@ -2,7 +2,7 @@ version: "2"
 
 sql:
   - engine: "postgresql"
-    # pg_dump --schema-only -h localhost -p 5432 -U postgres -d imgagent > sql/schema.sql
+    # pg_dump --schema-only -h localhost -p 5432 -U postgres -d pixwharf > sql/schema.sql
     schema: "sql/schema.sql"
     queries: "sql/queries"
     gen:

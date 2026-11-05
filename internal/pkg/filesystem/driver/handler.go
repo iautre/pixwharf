@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	"github.com/iautre/imgagent/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/pkg/model"
 )
 
 // Handler 存储策略适配器

@@ -6,7 +6,7 @@
         <div class="inline-flex w-12 h-12 rounded-2xl bg-indigo-600 items-center justify-center mb-4 shadow-lg shadow-indigo-200">
           <Cloud :size="24" class="text-white" />
         </div>
-        <h1 class="text-2xl font-bold text-zinc-900">ImgAgent</h1>
+        <h1 class="text-2xl font-bold text-zinc-900">Pixwharf</h1>
         <p class="mt-1 text-sm text-zinc-500">图片云存储管理系统</p>
       </div>
 
@@ -49,7 +49,7 @@
         </form>
       </div>
 
-      <p class="text-center text-xs text-zinc-400 mt-6">ImgAgent · 安全可靠的图片存储</p>
+      <p class="text-center text-xs text-zinc-400 mt-6">Pixwharf · 安全可靠的图片存储</p>
     </div>
   </div>
 </template>
@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Cloud, Phone, Lock } from 'lucide-vue-next'
+import { Cloud, Phone, Lock } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import { useUserStore } from '@/store/modules/user'

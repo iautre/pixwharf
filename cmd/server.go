@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgagent/internal/app/router"
-	"github.com/iautre/imgagent/migrations"
+	"github.com/iautre/pixwharf/internal/app/router"
+	"github.com/iautre/pixwharf/migrations"
 )
 
 func Run() {

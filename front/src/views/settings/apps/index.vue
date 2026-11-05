@@ -135,7 +135,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Layers, Plus, Star, Box, Pencil, Trash2, X, Loader2 } from 'lucide-vue-next'
+import { Layers, Plus, Star, Box, Pencil, Trash2, X, Loader2 } from '@lucide/vue'
 import { getAppList, addApp, updateApp, deleteApp } from '@/api/app'
 import { getDriverList } from '@/api/driver'
 import type { AppInfo, AddAppParams, UpdateAppParams } from '@/types/app'

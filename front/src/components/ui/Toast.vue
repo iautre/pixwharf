@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { CheckCircle, XCircle, AlertCircle, Info } from 'lucide-vue-next'
+import { CheckCircle, XCircle, AlertCircle, Info } from '@lucide/vue'
 import { toast, type ToastType } from '@/composables/useToast'
 
 const { toasts } = toast

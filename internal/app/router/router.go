@@ -7,10 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 	auth "github.com/iautre/auth/pkg/embed"
 	"github.com/iautre/gowk"
-	"github.com/iautre/imgagent/internal/app/mcpserver"
-	"github.com/iautre/imgagent/internal/app/middleware"
-	"github.com/iautre/imgagent/internal/app/router/handler"
-	"github.com/iautre/imgagent/web"
+	"github.com/iautre/pixwharf/internal/app/mcpserver"
+	"github.com/iautre/pixwharf/internal/app/middleware"
+	"github.com/iautre/pixwharf/internal/app/router/handler"
+	"github.com/iautre/pixwharf/web"
 )
 
 func Routers() *gin.Engine {

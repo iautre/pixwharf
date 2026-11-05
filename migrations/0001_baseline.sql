@@ -1,4 +1,4 @@
--- 0001 baseline：imgagent 全部表结构基线。
+-- 0001 baseline：pixwharf 全部表结构基线。
 -- 全部 IF NOT EXISTS，对存量生产库（已建表）幂等无害；全新库则一次性建好。
 
 CREATE SEQUENCE IF NOT EXISTS public.user_id_seq AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/iautre/imgagent/cmd"
+	"github.com/iautre/pixwharf/cmd"
 )
 
 func main() {

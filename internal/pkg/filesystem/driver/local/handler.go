@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/iautre/imgagent/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/pkg/model"
 )
 
 // Driver stores files on the local filesystem. Object paths are always

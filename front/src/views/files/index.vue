@@ -146,7 +146,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { LayoutGrid, List, Search, Images, Loader2, Link, Code, Trash2, FileIcon, ChevronDown } from 'lucide-vue-next'
+import { LayoutGrid, List, Search, Images, Loader2, Link, Code, Trash2, FileIcon, ChevronDown } from '@lucide/vue'
 import UploadZone from '@/components/UploadZone.vue'
 import FileCard from '@/components/FileCard.vue'
 import ImageLightbox from '@/components/ImageLightbox.vue'
