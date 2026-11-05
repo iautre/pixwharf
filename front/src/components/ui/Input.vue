@@ -1,6 +1,6 @@
 <template>
   <div class="relative">
-    <div v-if="$slots.prefix" class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-zinc-400">
+    <div v-if="$slots.prefix" class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-muted">
       <slot name="prefix" />
     </div>
     <input
@@ -8,13 +8,13 @@
       :value="modelValue"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       :class="[
-        'block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400',
-        'focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500',
+        'block w-full border border-line bg-white px-3 py-2 text-[13px] text-ink placeholder:text-muted/70',
+        'focus:outline-none focus:border-accent',
         $slots.prefix ? 'pl-9' : '',
         $slots.suffix ? 'pr-9' : '',
       ]"
     />
-    <div v-if="$slots.suffix" class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-zinc-400">
+    <div v-if="$slots.suffix" class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-muted">
       <slot name="suffix" />
     </div>
   </div>

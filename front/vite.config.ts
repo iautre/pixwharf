@@ -4,7 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 export default defineConfig({
-  base: process.env.NODE_ENV === 'production' ? '/console/' : '/',
+  // 前端挂在根路径：/ 是上传页，/console/* 是控制台（history 模式）
+  base: '/',
   plugins: [
     vue(),
     tailwindcss(),

@@ -1,66 +1,65 @@
 <template>
   <div
-    class="group relative bg-white rounded-xl border border-zinc-100 overflow-hidden hover:border-zinc-200 hover:shadow-sm cursor-pointer"
+    class="group relative border border-line bg-white hover:border-line-strong cursor-pointer"
     @click="$emit('preview', file)"
   >
-    <!-- 预览图 -->
-    <div class="aspect-square bg-zinc-50 overflow-hidden">
+    <!-- 预览 -->
+    <div class="aspect-square overflow-hidden bg-zinc-50">
       <img
         v-if="isImage"
-        :src="file.url"
+        :src="file.thumbUrl || file.url"
         :alt="file.name"
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        class="w-full h-full object-cover"
         loading="lazy"
       />
-      <div v-else class="w-full h-full flex items-center justify-center">
-        <FileIcon :size="40" class="text-zinc-300" />
+      <div v-else class="w-full h-full grid place-items-center">
+        <FileIcon :size="28" :stroke-width="1.2" class="text-muted/60" />
       </div>
     </div>
 
-    <!-- 悬浮操作层 -->
-    <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 flex items-end justify-center pb-3 gap-2 opacity-0 group-hover:opacity-100 transition-all duration-200">
+    <!-- 悬浮操作 -->
+    <div class="absolute inset-0 flex items-center justify-center gap-1 bg-ink/25 opacity-0 group-hover:opacity-100 transition-opacity">
       <button
-        @click.stop="copyUrl"
-        class="p-2 rounded-lg bg-white/90 hover:bg-white text-zinc-700 shadow-sm"
+        class="w-7 h-7 grid place-items-center bg-white/95 text-ink hover:bg-white"
         title="复制链接"
+        @click.stop="copyUrl"
       >
-        <Link :size="14" />
+        <Link :size="12" :stroke-width="1.8" />
       </button>
       <button
-        @click.stop="copyMarkdown"
-        class="p-2 rounded-lg bg-white/90 hover:bg-white text-zinc-700 shadow-sm"
+        class="w-7 h-7 grid place-items-center bg-white/95 text-ink hover:bg-white"
         title="复制 Markdown"
+        @click.stop="copyMarkdown"
       >
-        <Code :size="14" />
+        <Code :size="12" :stroke-width="1.8" />
       </button>
       <button
-        @click.stop="$emit('delete', file.key)"
-        class="p-2 rounded-lg bg-red-50/90 hover:bg-red-100 text-red-600 shadow-sm"
+        class="w-7 h-7 grid place-items-center bg-white/95 text-danger hover:bg-white"
         title="删除"
+        @click.stop="$emit('delete', file.key)"
       >
-        <Trash2 :size="14" />
+        <Trash2 :size="12" :stroke-width="1.8" />
       </button>
     </div>
 
-    <!-- 有 EXIF 时显示拍摄参数小标签 -->
+    <!-- 拍摄参数 -->
     <div
       v-if="file.meta?.fNumber || file.meta?.iso"
-      class="absolute top-2 left-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+      class="absolute top-1.5 left-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
     >
-      <span v-if="file.meta?.fNumber" class="text-xs px-1.5 py-0.5 rounded bg-black/50 text-white/90 backdrop-blur-sm">
+      <span v-if="file.meta?.fNumber" class="px-1 py-0.5 bg-ink/70 font-mono text-[9px] text-white/90">
         {{ file.meta.fNumber }}
       </span>
-      <span v-if="file.meta?.iso" class="text-xs px-1.5 py-0.5 rounded bg-black/50 text-white/90 backdrop-blur-sm">
+      <span v-if="file.meta?.iso" class="px-1 py-0.5 bg-ink/70 font-mono text-[9px] text-white/90">
         ISO {{ file.meta.iso }}
       </span>
     </div>
 
     <!-- 信息 -->
-    <div class="px-3 py-2.5 border-t border-zinc-50">
-      <p class="text-xs text-zinc-800 font-medium truncate">{{ file.name }}</p>
-      <p class="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
-        <span>{{ formatSize(file.size) }}</span>
-        <span v-if="file.meta?.model" class="truncate text-zinc-300">· {{ file.meta.model }}</span>
+    <div class="px-2.5 py-2 border-t border-line">
+      <p class="truncate text-[11.5px] leading-tight text-ink">{{ file.name }}</p>
+      <p class="mt-1 font-mono text-[9.5px] tracking-[0.08em] text-muted">
+        {{ formatSize(file.size) }}<span v-if="file.meta?.model" class="text-muted/60"> · {{ file.meta.model }}</span>
       </p>
     </div>
   </div>
@@ -69,6 +68,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Link, Code, Trash2, FileIcon } from '@lucide/vue'
+import { copyText, formatSize } from '@/common/format'
 import { toast } from '@/composables/useToast'
 import type { FileInfo } from '@/types/file'
 
@@ -85,19 +85,11 @@ const isImage = computed(() => {
   return IMAGE_EXTS.includes(ext) || props.file.mime?.startsWith('image/')
 })
 
-function formatSize(bytes: number) {
-  if (!bytes) return ''
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
-
 async function copyUrl() {
-  await navigator.clipboard.writeText(props.file.url)
-  toast.success('链接已复制')
+  if (await copyText(props.file.url)) toast.success('链接已复制')
 }
 
 async function copyMarkdown() {
-  await navigator.clipboard.writeText(`![${props.file.name}](${props.file.url})`)
-  toast.success('Markdown 已复制')
+  if (await copyText(`![${props.file.name}](${props.file.url})`)) toast.success('Markdown 已复制')
 }
 </script>

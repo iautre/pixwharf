@@ -190,6 +190,45 @@ func (r *File) All(ctx context.Context) ([]*model.File, error) {
 	return files, nil
 }
 
+// Page 分页查列表。列表不需要 process 信息，避免每行再查一次 file_process（N+1）。
+func (r *File) Page(ctx context.Context, keyword, tag string, limit, offset int) ([]*model.File, int64, error) {
+	pattern := "%"
+	if keyword != "" {
+		pattern = "%" + keyword + "%"
+	}
+	tagsFilter := []byte("[]")
+	if tag != "" {
+		b, err := json.Marshal([]string{tag})
+		if err != nil {
+			return nil, 0, err
+		}
+		tagsFilter = b
+	}
+
+	queries := q(gowk.DB(ctx))
+	total, err := queries.CountFilesPage(ctx, idb.CountFilesPageParams{
+		NamePattern: pattern,
+		TagsFilter:  tagsFilter,
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := queries.ListFilesPage(ctx, idb.ListFilesPageParams{
+		NamePattern: pattern,
+		TagsFilter:  tagsFilter,
+		PageOffset:  int32(offset),
+		PageSize:    int32(limit),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	files := make([]*model.File, len(rows))
+	for i, row := range rows {
+		files[i] = toModelFile(row)
+	}
+	return files, total, nil
+}
+
 func (r *File) Process(ctx context.Context, p *model.Process) error {
 	return txSaveProcess(ctx, q(gowk.DB(ctx)), p)
 }

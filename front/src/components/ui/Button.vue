@@ -2,9 +2,9 @@
   <button
     v-bind="$attrs"
     :disabled="disabled || loading"
-    :class="[baseClass, variantClass, sizeClass, 'disabled:opacity-50 disabled:cursor-not-allowed']"
+    :class="[baseClass, variantClass, sizeClass, 'disabled:opacity-40 disabled:cursor-not-allowed']"
   >
-    <Loader2 v-if="loading" :size="14" class="animate-spin" />
+    <Loader2 v-if="loading" :size="13" class="animate-spin" />
     <slot />
   </button>
 </template>
@@ -25,18 +25,18 @@ const props = withDefaults(defineProps<{
   disabled: false,
 })
 
-const baseClass = 'inline-flex items-center justify-center gap-2 font-medium rounded-lg cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1'
+const baseClass = 'inline-flex items-center justify-center gap-2 font-medium cursor-pointer select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-accent'
 
 const variantClass = computed(() => ({
-  primary: 'bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800',
-  secondary: 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200 active:bg-zinc-300',
-  ghost: 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 active:bg-zinc-200',
-  danger: 'bg-red-50 text-red-700 hover:bg-red-100 active:bg-red-200',
+  primary: 'bg-ink text-paper hover:bg-black',
+  secondary: 'border border-line bg-white text-ink hover:border-line-strong',
+  ghost: 'text-ink-soft hover:text-ink hover:bg-white',
+  danger: 'border border-danger/25 bg-white text-danger hover:border-danger/50',
 }[props.variant]))
 
 const sizeClass = computed(() => ({
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-4 py-2 text-sm',
-  lg: 'px-5 py-2.5 text-base',
+  sm: 'h-7 px-3 text-[11.5px]',
+  md: 'h-8 px-4 text-[12.5px]',
+  lg: 'h-10 px-5 text-[13px]',
 }[props.size]))
 </script>

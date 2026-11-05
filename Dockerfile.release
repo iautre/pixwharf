@@ -1,0 +1,14 @@
+# 发布镜像：只打包本地交叉编译好的二进制 + 前端产物（已 go:embed 进二进制）。
+# 构建上下文是 .release/ 目录，由 scripts/build-release.sh 生成。
+# 这样不用在 Docker 虚拟机里跑 Go 编译，磁盘占用只有几十 MB。
+FROM scratch
+
+ENV GO_ENV=prod
+ENV GIN_MODE=release
+
+COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY localtime /etc/localtime
+COPY server /server
+
+EXPOSE 80
+ENTRYPOINT ["/server"]

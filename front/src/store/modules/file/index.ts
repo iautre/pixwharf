@@ -3,11 +3,17 @@ import OSS from 'ali-oss'
 import axios from 'axios'
 import exifr from 'exifr'
 import { saveFile, getFileList, deleteFile, uploadFile } from '@/api/file'
-import type { FileInfo, FileParam } from '@/types/file'
+import type { FileInfo, FileParam, FileListResult } from '@/types/file'
 import type { STSToken } from '@/types/driver'
 
 interface FileState {
   files: FileInfo[]
+  total: number
+  page: number
+  pageSize: number
+  hasMore: boolean
+  query: string
+  tag: string
   uploading: boolean
   uploadPercent: number
   ossClient: OSS | null
@@ -82,6 +88,12 @@ async function extractExif(file: File): Promise<Partial<FileParam>> {
 export const useFileStore = defineStore('file', {
   state: (): FileState => ({
     files: [],
+    total: 0,
+    page: 0,
+    pageSize: 40,
+    hasMore: false,
+    query: '',
+    tag: '',
     uploading: false,
     uploadPercent: 0,
     ossClient: null,
@@ -139,15 +151,23 @@ export const useFileStore = defineStore('file', {
       }
     },
 
-    async upload(file: File, appId: number | null = null): Promise<FileInfo> {
+    async upload(
+      file: File,
+      appId: number | null = null,
+      onProgress?: (percent: number) => void,
+    ): Promise<FileInfo> {
       if (!this.stsToken || appId !== this.currentAppId) await this.initStorage(appId)
+      const report = (p: number) => {
+        this.uploadPercent = p
+        onProgress?.(p)
+      }
       this.uploading = true
-      this.uploadPercent = 0
+      report(0)
       try {
         const provider = this.stsToken?.provider
         if (provider === 'local') {
           const exifData = await extractExif(file)
-          this.uploadPercent = 50
+          report(50)
           const res = await uploadFile(file, {
             name: file.name,
             size: file.size,
@@ -156,15 +176,15 @@ export const useFileStore = defineStore('file', {
           }, appId)
           const info: FileInfo = (res as any).data ?? res
           this.files.unshift(info)
-          this.uploadPercent = 100
+          report(100)
           return info
         }
         if (provider === 'cos') {
           if (!this.cosClient) await this.initStorage(appId)
-          return await this.uploadToCOS(file)
+          return await this.uploadToCOS(file, report)
         }
         if (!this.ossClient) await this.initStorage(appId)
-        return await this.uploadToOSS(file)
+        return await this.uploadToOSS(file, report)
       } finally {
         setTimeout(() => {
           this.uploading = false
@@ -173,18 +193,21 @@ export const useFileStore = defineStore('file', {
       }
     },
 
-    async uploadToOSS(file: File): Promise<FileInfo> {
+    async uploadToOSS(file: File, report: (p: number) => void): Promise<FileInfo> {
       // 并行提取 EXIF 和上传文件
       const filePath = uploadPath(this.stsToken?.dir ?? '', file.name)
       const [, exifData] = await Promise.all([
-        this.ossClient!.put(filePath, file),
+        // ali-oss 的 progress 选项运行时有，类型定义里缺
+        this.ossClient!.put(filePath, file, {
+          progress: (p: number) => report(Math.min(90, Math.round(p * 90))),
+        } as any),
         extractExif(file),
       ])
-      this.uploadPercent = 95
-      return await this.saveUploadedFile(file, filePath, exifData)
+      report(95)
+      return await this.saveUploadedFile(file, filePath, exifData, report)
     },
 
-    async uploadToCOS(file: File): Promise<FileInfo> {
+    async uploadToCOS(file: File, report: (p: number) => void): Promise<FileInfo> {
       const t = this.stsToken!
       const filePath = uploadPath(t.dir ?? '', file.name)
       const exifPromise = extractExif(file)
@@ -195,7 +218,7 @@ export const useFileStore = defineStore('file', {
           Key: filePath,
           Body: file,
           onProgress: (progressData: any) => {
-            this.uploadPercent = Math.min(90, Math.round((progressData.percent || 0) * 90))
+            report(Math.min(90, Math.round((progressData.percent || 0) * 90)))
           },
         }, (err: Error | null) => {
           if (err) reject(err)
@@ -203,11 +226,16 @@ export const useFileStore = defineStore('file', {
         })
       })
       const exifData = await exifPromise
-      this.uploadPercent = 95
-      return await this.saveUploadedFile(file, filePath, exifData)
+      report(95)
+      return await this.saveUploadedFile(file, filePath, exifData, report)
     },
 
-    async saveUploadedFile(file: File, filePath: string, exifData: Partial<FileParam>): Promise<FileInfo> {
+    async saveUploadedFile(
+      file: File,
+      filePath: string,
+      exifData: Partial<FileParam>,
+      report: (p: number) => void,
+    ): Promise<FileInfo> {
       const params: FileParam = {
         path: filePath,
         name: file.name,
@@ -218,21 +246,41 @@ export const useFileStore = defineStore('file', {
       const res = await saveFile(params)
       const info: FileInfo = (res as any).data ?? res
       this.files.unshift(info)
-      this.uploadPercent = 100
+      report(100)
       return info
     },
 
-    async fetchFiles() {
-      const res = await getFileList()
-      const files = (res as any).data ?? res
-      this.files = files.sort((a: any, b: any) =>
-        new Date(b.created ?? 0).getTime() - new Date(a.created ?? 0).getTime()
-      )
+    // 列表由后端分页，搜索 / 标签筛选也在后端做，前端只负责翻页累加
+    async fetchFiles(opts: { reset?: boolean; q?: string; tag?: string } = {}) {
+      const reset = opts.reset !== false
+      if (reset) {
+        this.query = opts.q ?? ''
+        this.tag = opts.tag ?? ''
+      }
+      const page = reset ? 1 : this.page + 1
+      const res = await getFileList({
+        page,
+        size: this.pageSize,
+        q: this.query || undefined,
+        tag: this.tag || undefined,
+      })
+      const data: FileListResult = (res as any).data ?? res
+      const list = data.list ?? []
+      this.files = reset ? list : this.files.concat(list)
+      this.total = data.total ?? 0
+      this.page = page
+      this.hasMore = this.files.length < this.total
+    },
+
+    async loadMore() {
+      if (!this.hasMore) return
+      await this.fetchFiles({ reset: false })
     },
 
     async remove(key: string) {
       await deleteFile(key)
       this.files = this.files.filter(f => f.key !== key)
+      if (this.total > 0) this.total--
     },
   },
 })

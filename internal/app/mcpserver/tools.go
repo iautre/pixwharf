@@ -44,7 +44,7 @@ func (s *Server) listDrivers(ctx context.Context, _ *mcp.CallToolRequest, _ stru
 
 func (s *Server) listFiles(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, jsonOut, error) {
 	var svc service.FileService
-	res, err := svc.List(ctx)
+	res, err := svc.All(ctx)
 	if err != nil {
 		return nil, jsonOut{}, err
 	}

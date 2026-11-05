@@ -1,25 +1,89 @@
 @import "tailwindcss";
 
+/*
+ * 主题：纸 + 墨。
+ * zinc / indigo 两个内置色板被整体重映射为「暖灰纸」与「松墨绿」，
+ * 这样历史页面里写死的 bg-zinc-50 / text-indigo-600 会跟着一起换肤，
+ * 不用逐个文件改类名。
+ */
 @theme {
-  --color-primary: #6366f1;
-  --color-primary-hover: #4f46e5;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* 纸面与墨色 */
+  --color-paper: #faf9f6;
+  --color-ink: #1b1b19;
+  --color-ink-soft: #57564f;
+  --color-muted: #8d8b82;
+  --color-line: #e4e2db;
+  --color-line-strong: #cfccc2;
+
+  /* 强调色：松墨绿 */
+  --color-accent: #2f5548;
+  --color-accent-hover: #24443a;
+  --color-accent-soft: #edf1ee;
+  --color-danger: #a4453a;
+
+  /* 暖灰（覆盖 zinc） */
+  --color-zinc-50: #f7f6f2;
+  --color-zinc-100: #eeede7;
+  --color-zinc-200: #e2e0d8;
+  --color-zinc-300: #cbc8bd;
+  --color-zinc-400: #9b9890;
+  --color-zinc-500: #78756d;
+  --color-zinc-600: #5c5a53;
+  --color-zinc-700: #45433e;
+  --color-zinc-800: #2d2b28;
+  --color-zinc-900: #1b1b19;
+  --color-zinc-950: #121211;
+
+  /* 墨绿（覆盖 indigo） */
+  --color-indigo-50: #edf1ee;
+  --color-indigo-100: #dee7e1;
+  --color-indigo-200: #c4d5ca;
+  --color-indigo-300: #9fb8aa;
+  --color-indigo-400: #7a9a89;
+  --color-indigo-500: #4d7463;
+  --color-indigo-600: #2f5548;
+  --color-indigo-700: #24443a;
+  --color-indigo-800: #1c352d;
+  --color-indigo-900: #152722;
+
+  --color-primary: #2f5548;
+  --color-primary-hover: #24443a;
+
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
-/* 自定义全局滚动条 */
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+/* 滚动条 */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 3px;
+  background: var(--color-line-strong);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: var(--color-muted);
 }
 
 /* 文件输入框隐藏 */
@@ -27,9 +91,13 @@ input[type="file"] {
   display: none;
 }
 
-/* 平滑过渡 */
-* {
-  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
+/* 等宽小标签：全大写 + 字距。放在 components 层，方便用 utility 覆盖 */
+@layer components {
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
 }

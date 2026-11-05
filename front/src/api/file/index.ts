@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { FileParam, FileInfo } from '@/types/file'
+import type { FileParam, FileInfo, FileListResult } from '@/types/file'
 
 export function getSTS(key: string) {
   return axios.get<any>(`/api/file/sts`, { params: { key } })
@@ -23,8 +23,8 @@ export function uploadFile(file: File, data: Partial<FileParam>, appId: number |
   })
 }
 
-export function getFileList() {
-  return axios.get<FileInfo[]>('/api/file')
+export function getFileList(params: { page?: number; size?: number; q?: string; tag?: string } = {}) {
+  return axios.get<FileListResult>('/api/file', { params })
 }
 
 export function deleteFile(key: string) {

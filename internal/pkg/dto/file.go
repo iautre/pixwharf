@@ -41,6 +41,14 @@ type STS struct {
 	Endpoint     string `json:"endpoint"`
 }
 
+// FileListQuery 文件列表查询参数（GET /api/file）
+type FileListQuery struct {
+	Page int
+	Size int
+	Q    string
+	Tag  string
+}
+
 type ProcessParams struct {
 	All  bool     `json:"all"`
 	Ids  []uint64 `json:"ids"`

@@ -1,26 +1,50 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
 import { requireLogin } from '@/composables/useLoginModal'
 
+// history 模式，干净路径：
+//   https://pixwharf.example.com/                     上传页
+//   https://pixwharf.example.com/console/files      图库
+//   https://pixwharf.example.com/console/settings/* 设置
+// 后端对 / 和 /console/* 都返回 index.html；/assets/* 走静态文件。
+
+// 兼容改版前的 hash 链接：/console/#/files → /console/files，不留 #/ 尾巴
+if (window.location.hash.startsWith('#/')) {
+  const legacy = window.location.hash.slice(1)
+  window.history.replaceState(null, '', legacy === '/' ? '/' : `/console${legacy}`)
+}
+
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   routes: [
     {
       path: '/',
+      component: () => import('@/layouts/UploadLayout.vue'),
+      children: [
+        {
+          path: '',
+          name: 'upload',
+          component: () => import('@/views/upload/index.vue'),
+          meta: { title: '上传' },
+        },
+      ],
+    },
+    {
+      path: '/console',
       component: () => import('@/layouts/DashboardLayout.vue'),
-      redirect: '/files',
+      redirect: '/console/files',
+      meta: { requiresAuth: true },
       children: [
         {
           path: 'files',
           name: 'files',
           component: () => import('@/views/files/index.vue'),
-          meta: { title: '文件管理', requiresAuth: true },
+          meta: { title: '图库', requiresAuth: true },
         },
         {
           path: 'settings',
-          component: () => import('@/views/settings/index.vue'),
+          redirect: '/console/settings/drivers',
           meta: { requiresAuth: true },
-          redirect: '/settings/drivers',
           children: [
             {
               path: 'drivers',
@@ -54,6 +78,8 @@ router.beforeEach(async (to) => {
     // 弹出登录弹层，等待登录完成后放行
     await requireLogin()
   }
+  const title = to.meta.title as string | undefined
+  document.title = title ? `${title} · pixwharf` : 'pixwharf'
 })
 
 export default router

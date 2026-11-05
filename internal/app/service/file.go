@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"fmt"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -173,8 +174,9 @@ func (s *FileService) UpdateMeta(ctx context.Context, key string, remark string,
 	return repository.NewFileRepository().UpdateMeta(ctx, key, remark, tags)
 }
 
-// GetRedirectUrl 获取文件访问 URL，支持图片处理类型
-func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string) (string, bool, bool, error) {
+// GetRedirectUrl 获取文件访问 URL，支持图片处理类型。
+// width > 0 时给外链附加对象存储的图片缩放参数（图库缩略图用），不改变 /{key}/{tp} 本身的语义。
+func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string, width int) (string, bool, bool, error) {
 	fileRepo := repository.NewFileRepository()
 	file, err := fileRepo.GetByKey(ctx, key)
 	if err != nil {
@@ -187,6 +189,7 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 	if d.Provider == constant.DRIVER_PROVIDER_LOCAL {
 		return "", strings.HasPrefix(file.Mime, "image/"), true, nil
 	}
+	withWidth := func(u string) string { return withImageWidth(u, d.Provider, width) }
 	baseURL := d.Cdn
 	if baseURL == "" {
 		baseURL = d.Domain
@@ -196,17 +199,39 @@ func (s *FileService) GetRedirectUrl(ctx context.Context, key string, tp string)
 		return fileUrl, false, false, nil
 	}
 	if tp == constant.DEFAULT_IMAGE_PROCESS_TYPE {
-		return fileUrl, true, false, nil
+		return withWidth(fileUrl), true, false, nil
 	}
 	if len(file.Process) == 0 {
 		s.ProcessByType(ctx, file)
-		return fileUrl, true, false, nil
+		return withWidth(fileUrl), true, false, nil
 	}
 	if process, ok := file.Process[tp]; ok {
 		processUrl, _ := url.JoinPath(baseURL, process.Path)
-		return processUrl, true, false, nil
+		return withWidth(processUrl), true, false, nil
 	}
-	return fileUrl, true, false, nil
+	return withWidth(fileUrl), true, false, nil
+}
+
+// withImageWidth 给对象存储外链附加缩放参数。CDN 会透传这些参数，线上实测 OSS 有效。
+// 只拼固定参数，不用 url.Values.Encode（会把 / 编码成 %2F，OSS 不认）。
+func withImageWidth(rawURL, provider string, width int) string {
+	if width <= 0 {
+		return rawURL
+	}
+	var param string
+	switch provider {
+	case constant.DRIVER_PROVIDER_OSS:
+		param = fmt.Sprintf("x-oss-process=image/resize,w_%d/quality,q_85", width)
+	case constant.DRIVER_PROVIDER_COS:
+		param = fmt.Sprintf("imageMogr2/thumbnail/%dx", width)
+	default:
+		return rawURL
+	}
+	sep := "?"
+	if strings.Contains(rawURL, "?") {
+		sep = "&"
+	}
+	return rawURL + sep + param
 }
 
 // ProcessByType 异步触发文件压缩处理
@@ -387,7 +412,23 @@ func (s *FileService) Get(ctx context.Context, key, tp string) (int64, string, i
 	return file.Size, file.Mime, body, nil
 }
 
-// List 获取文件列表
-func (s *FileService) List(ctx context.Context) ([]*model.File, error) {
+// All 全量列表，仅给 MCP / 批处理使用；HTTP 列表走 List（分页）
+func (s *FileService) All(ctx context.Context) ([]*model.File, error) {
 	return repository.NewFileRepository().All(ctx)
+}
+
+// List 分页获取文件列表
+func (s *FileService) List(ctx context.Context, params dto.FileListQuery) ([]*model.File, int64, error) {
+	page := params.Page
+	if page < 1 {
+		page = 1
+	}
+	size := params.Size
+	if size < 1 {
+		size = 40
+	}
+	if size > 100 {
+		size = 100
+	}
+	return repository.NewFileRepository().Page(ctx, params.Q, params.Tag, size, (page-1)*size)
 }

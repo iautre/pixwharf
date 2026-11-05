@@ -96,3 +96,16 @@ type FileProcess struct {
 	Dir     pgtype.Text        `json:"dir"`
 }
 
+type User struct {
+	ID        int32              `json:"id"`
+	Phone     pgtype.Text        `json:"phone"`
+	Email     pgtype.Text        `json:"email"`
+	Nickname  pgtype.Text        `json:"nickname"`
+	Group     pgtype.Text        `json:"group"`
+	Status    pgtype.Int4        `json:"status"`
+	Created   pgtype.Timestamptz `json:"created"`
+	Updated   pgtype.Timestamptz `json:"updated"`
+	Token     pgtype.Text        `json:"token"`
+	LastLogin pgtype.Timestamptz `json:"last_login"`
+	Aid       pgtype.Text        `json:"aid"`
+}

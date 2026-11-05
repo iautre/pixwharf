@@ -6,3 +6,5 @@ go.work.sum
 .idea
 conf.toml
 .env
+web/dist
+.release

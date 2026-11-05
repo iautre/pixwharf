@@ -2,53 +2,59 @@
   <Teleport to="body">
     <Transition name="fade">
       <div v-if="showLoginModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/30 backdrop-blur-sm" />
-        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-8">
-          <!-- 图标 -->
-          <div class="text-center mb-6">
-            <div class="inline-flex w-11 h-11 rounded-xl bg-indigo-600 items-center justify-center mb-3 shadow-lg shadow-indigo-200">
-              <Cloud :size="20" class="text-white" />
-            </div>
-            <h2 class="text-lg font-semibold text-zinc-900">登录已失效</h2>
-            <p class="text-sm text-zinc-400 mt-1">请重新登录以继续操作</p>
+        <div class="absolute inset-0 bg-ink/25 backdrop-blur-[3px]" />
+        <div class="relative w-full max-w-[352px] border border-line bg-paper p-8">
+          <!-- 标识 -->
+          <div class="flex items-center gap-2.5">
+            <span class="flex items-end gap-[2px] h-3.5">
+              <i class="w-[2px] h-3.5 bg-ink" />
+              <i class="w-[2px] h-2.5 bg-ink" />
+              <i class="w-[2px] h-1.5 bg-ink" />
+            </span>
+            <span class="label-mono text-ink">pixwharf</span>
           </div>
 
-          <form @submit.prevent="handleLogin" class="space-y-4">
-            <div>
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">手机号 / 账号</label>
-              <div class="relative">
-                <Phone :size="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <h2 class="mt-6 text-[17px] font-medium tracking-[-0.01em] text-ink">登录后继续</h2>
+          <p class="mt-1.5 text-[12px] leading-relaxed text-ink-soft">上传与管理图片需要一个账号。</p>
+
+          <form class="mt-7 space-y-4" @submit.prevent="handleLogin">
+            <label class="block">
+              <span class="label-mono text-muted">账号</span>
+              <div class="relative mt-2">
+                <Phone :size="13" :stroke-width="1.6" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   v-model="form.account"
                   type="text"
-                  placeholder="请输入手机号"
+                  placeholder="手机号"
                   autocomplete="username"
                   required
-                  class="w-full text-sm pl-9 pr-3 py-2.5 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                  class="w-full border border-line bg-white py-2.5 pl-9 pr-3 text-[13px] text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none"
                 />
               </div>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">密码</label>
-              <div class="relative">
-                <Lock :size="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+            </label>
+
+            <label class="block">
+              <span class="label-mono text-muted">密码</span>
+              <div class="relative mt-2">
+                <Lock :size="13" :stroke-width="1.6" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   v-model="form.code"
                   type="password"
-                  placeholder="请输入密码"
-                  autocomplete="off"
+                  placeholder="••••••••"
+                  autocomplete="current-password"
                   required
-                  class="w-full text-sm pl-9 pr-3 py-2.5 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                  class="w-full border border-line bg-white py-2.5 pl-9 pr-3 text-[13px] text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none"
                 />
               </div>
-            </div>
+            </label>
+
             <button
               type="submit"
               :disabled="loading"
-              class="w-full py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-2 mt-2"
+              class="mt-2 flex h-9 w-full items-center justify-center gap-2 bg-ink text-[12.5px] text-paper hover:bg-black disabled:opacity-40"
             >
-              <Loader2 v-if="loading" :size="14" class="animate-spin" />
-              登录
+              <Loader2 v-if="loading" :size="13" class="animate-spin" />
+              {{ loading ? '登录中' : '登录' }}
             </button>
           </form>
         </div>
@@ -59,7 +65,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Cloud, Phone, Lock, Loader2 } from '@lucide/vue'
+import { Phone, Lock, Loader2 } from '@lucide/vue'
 import { login } from '@/api/user'
 import { useUserStore } from '@/store/modules/user'
 import { TOKEN_KEY } from '@/common/constant'
@@ -88,10 +94,12 @@ async function handleLogin() {
 </script>
 
 <style scoped>
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.2s ease;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease;
 }
-.fade-enter-from, .fade-leave-to {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
 }
 </style>

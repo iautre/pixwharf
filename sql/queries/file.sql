@@ -15,6 +15,23 @@ FROM file
 WHERE deleted IS NULL
 ORDER BY created DESC;
 
+-- name: ListFilesPage :many
+-- 列表分页。name_pattern 传 '%关键词%'（无搜索时传 '%'），tags_filter 传 JSON 数组（无筛选时传 '[]'）。
+SELECT *
+FROM file
+WHERE deleted IS NULL
+  AND COALESCE(name, '') ILIKE sqlc.arg('name_pattern')::text
+  AND COALESCE(tags, '[]'::jsonb) @> sqlc.arg('tags_filter')::jsonb
+ORDER BY created DESC NULLS LAST, id DESC
+LIMIT sqlc.arg('page_size') OFFSET sqlc.arg('page_offset');
+
+-- name: CountFilesPage :one
+SELECT count(*)
+FROM file
+WHERE deleted IS NULL
+  AND COALESCE(name, '') ILIKE sqlc.arg('name_pattern')::text
+  AND COALESCE(tags, '[]'::jsonb) @> sqlc.arg('tags_filter')::jsonb;
+
 -- name: InsertFile :one
 INSERT INTO file (key, mime, name, ext, path, dir, width, height, md5, sha256,
                   size, user_id, app_id, driver_id, created, remark, meta)
@@ -43,6 +60,12 @@ RETURNING *;
 UPDATE file
 SET deleted = $1
 WHERE key = $2;
+
+-- name: UpdateFileMeta :exec
+UPDATE file
+SET remark = sqlc.arg('remark'),
+    tags   = sqlc.arg('tags')
+WHERE key = sqlc.arg('key');
 
 -- name: ListFilesByDriverId :many
 SELECT *

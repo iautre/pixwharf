@@ -1,16 +1,16 @@
 <template>
-  <div class="flex items-center justify-between gap-3 bg-zinc-50 rounded-lg px-3 py-2.5">
+  <div class="flex items-center justify-between gap-3 border border-line bg-paper px-3 py-2.5">
     <div class="min-w-0">
-      <p class="text-xs text-zinc-400">{{ label }}</p>
-      <p class="text-xs font-mono text-zinc-700 truncate mt-0.5">{{ value }}</p>
+      <p class="label-mono text-muted">{{ label }}</p>
+      <p class="mt-1.5 truncate font-mono text-[11px] text-ink">{{ value }}</p>
     </div>
     <button
       @click="copy"
-      class="shrink-0 p-1.5 rounded-md hover:bg-zinc-200 text-zinc-500 hover:text-zinc-700"
+      class="shrink-0 p-1.5 text-muted hover:text-ink"
       :title="copied ? '已复制' : '复制'"
     >
-      <Check v-if="copied" :size="13" class="text-emerald-500" />
-      <Copy v-else :size="13" />
+      <Check v-if="copied" :size="13" class="text-accent" />
+      <Copy v-else :size="13" :stroke-width="1.7" />
     </button>
   </div>
 </template>

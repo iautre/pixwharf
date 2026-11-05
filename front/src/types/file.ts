@@ -22,6 +22,7 @@ export interface ExifMeta {
 export interface FileInfo {
   key: string
   url: string
+  thumbUrl?: string
   name: string
   size: number
   md5: string
@@ -32,6 +33,11 @@ export interface FileInfo {
   remark?: string
   tags?: string[]
   meta?: ExifMeta
+}
+
+export interface FileListResult {
+  list: FileInfo[]
+  total: number
 }
 
 export interface FileParam {

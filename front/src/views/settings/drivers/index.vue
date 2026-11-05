@@ -1,20 +1,21 @@
 <template>
-  <div class="p-8 max-w-2xl mx-auto space-y-6">
-    <div class="flex items-center justify-between">
+  <div class="max-w-[820px] space-y-6 px-8 py-9 md:px-10">
+    <div class="flex items-end justify-between">
       <div>
-        <h1 class="text-lg font-semibold text-zinc-900">存储驱动</h1>
-        <p class="text-sm text-zinc-500 mt-0.5">配置 OSS / COS / 本地存储</p>
+        <p class="label-mono text-muted">settings</p>
+        <h1 class="mt-3 text-[22px] font-medium tracking-[-0.025em] text-ink">存储驱动</h1>
+        <p class="mt-1 text-[12.5px] text-ink-soft">配置 OSS / COS / 本地存储</p>
       </div>
       <button
         @click="openForm()"
-        class="flex items-center gap-1.5 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg transition-colors"
+        class="flex items-center gap-1.5 text-xs font-medium h-8 px-3 text-[11.5px] font-medium text-paper bg-ink hover:bg-black"
       >
         <Plus :size="13" />
         添加驱动
       </button>
     </div>
 
-    <div class="bg-white rounded-xl border border-zinc-100">
+    <div class="border border-line bg-white">
       <div v-if="loading" class="flex items-center justify-center py-16">
         <Loader2 :size="20" class="animate-spin text-zinc-300" />
       </div>
@@ -22,11 +23,11 @@
         <HardDrive :size="36" class="text-zinc-200 mx-auto mb-3" />
         <p class="text-sm text-zinc-400">还没有配置存储驱动</p>
       </div>
-      <div v-else class="divide-y divide-zinc-50">
+      <div v-else class="divide-y divide-line">
         <div
           v-for="d in drivers"
           :key="d.id"
-          class="flex items-center gap-4 px-6 py-4 group hover:bg-zinc-50/50"
+          class="flex items-center gap-4 px-6 py-4 group hover:bg-zinc-50"
         >
           <div class="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
             <Cloud :size="16" class="text-indigo-500" />
@@ -61,78 +62,78 @@
     <Teleport to="body">
       <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" @click="closeForm" />
-        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="relative border border-line bg-paper w-full max-w-lg max-h-[90vh] overflow-y-auto">
           <div class="flex items-center justify-between px-6 py-5 border-b border-zinc-100 sticky top-0 bg-white z-10">
             <h3 class="text-base font-semibold text-zinc-900">{{ editing ? '编辑驱动' : '添加存储驱动' }}</h3>
-            <button @click="closeForm" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-400"><X :size="16" /></button>
+            <button @click="closeForm" class="p-1.5 hover:bg-zinc-100 p-1.5 text-muted"><X :size="16" /></button>
           </div>
           <form @submit.prevent="submitForm" class="px-6 py-5 space-y-4">
             <div>
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">存储提供商</label>
-              <select v-model="form.provider" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 bg-white">
+              <label class="block label-mono text-muted mb-2 block">存储提供商</label>
+              <select v-model="form.provider" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent bg-white">
                 <option v-for="p in PROVIDERS" :key="p.value" :value="p.value">{{ p.label }}</option>
               </select>
             </div>
             <div v-if="!isLocal" class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">Bucket <span class="text-red-400">*</span></label>
-                <input v-model="form.bucket" type="text" placeholder="my-bucket" required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block label-mono text-muted mb-2 block">Bucket <span class="text-red-400">*</span></label>
+                <input v-model="form.bucket" type="text" placeholder="my-bucket" required class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">Region</label>
-                <input v-model="form.region" type="text" :placeholder="isCOS ? 'ap-guangzhou' : 'oss-cn-hangzhou'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block label-mono text-muted mb-2 block">Region</label>
+                <input v-model="form.region" type="text" :placeholder="isCOS ? 'ap-guangzhou' : 'oss-cn-hangzhou'" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
               </div>
             </div>
             <div v-if="!isLocal">
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">Endpoint</label>
-              <input v-model="form.endpoint" type="text" :placeholder="isCOS ? 'https://bucket-appid.cos.ap-guangzhou.myqcloud.com' : 'https://oss-cn-hangzhou.aliyuncs.com'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              <label class="block label-mono text-muted mb-2 block">Endpoint</label>
+              <input v-model="form.endpoint" type="text" :placeholder="isCOS ? 'https://bucket-appid.cos.ap-guangzhou.myqcloud.com' : 'https://oss-cn-hangzhou.aliyuncs.com'" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
             </div>
             <div v-if="!isLocal">
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">STS Endpoint</label>
-              <input v-model="form.stsEndpoint" type="text" :placeholder="isCOS ? 'https://sts.tencentcloudapi.com' : 'https://sts.aliyuncs.com'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              <label class="block label-mono text-muted mb-2 block">STS Endpoint</label>
+              <input v-model="form.stsEndpoint" type="text" :placeholder="isCOS ? 'https://sts.tencentcloudapi.com' : 'https://sts.aliyuncs.com'" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
             </div>
             <div v-if="!isLocal" class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isCOS ? 'SecretId' : 'AccessKey ID' }} <span class="text-red-400">*</span></label>
-                <input v-model="form.key" type="text" :placeholder="isCOS ? 'AKID...' : 'LTAI5t...'" required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block label-mono text-muted mb-2 block">{{ isCOS ? 'SecretId' : 'AccessKey ID' }} <span class="text-red-400">*</span></label>
+                <input v-model="form.key" type="text" :placeholder="isCOS ? 'AKID...' : 'LTAI5t...'" required class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isCOS ? 'SecretKey' : 'AccessKey Secret' }} <span class="text-red-400">*</span></label>
-                <input v-model="form.secret" type="password" placeholder="••••••••" required class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block label-mono text-muted mb-2 block">{{ isCOS ? 'SecretKey' : 'AccessKey Secret' }} <span class="text-red-400">*</span></label>
+                <input v-model="form.secret" type="password" placeholder="••••••••" required class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">{{ isLocal ? '本地根目录 Dir' : '上传目录 Dir' }} <span v-if="isLocal" class="text-red-400">*</span></label>
-                <input v-model="form.dir" type="text" :placeholder="isLocal ? '/data/pixwharf' : 'images/'" :required="isLocal" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block label-mono text-muted mb-2 block">{{ isLocal ? '本地根目录 Dir' : '上传目录 Dir' }} <span v-if="isLocal" class="text-red-400">*</span></label>
+                <input v-model="form.dir" type="text" :placeholder="isLocal ? '/data/pixwharf' : 'images/'" :required="isLocal" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
               </div>
               <div v-if="!isLocal">
-                <label class="block text-xs font-medium text-zinc-700 mb-1.5">图片样式 Style</label>
-                <input v-model="form.style" type="text" :placeholder="isCOS ? 'imageMogr2/format/webp' : 'webp'" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                <label class="block label-mono text-muted mb-2 block">图片样式 Style</label>
+                <input v-model="form.style" type="text" :placeholder="isCOS ? 'imageMogr2/format/webp' : 'webp'" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
               </div>
             </div>
             <div v-if="!isLocal">
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">访问域名 Domain</label>
-              <input v-model="form.domain" type="text" placeholder="https://img.example.com" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              <label class="block label-mono text-muted mb-2 block">访问域名 Domain</label>
+              <input v-model="form.domain" type="text" placeholder="https://img.example.com" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
             </div>
             <div v-if="!isLocal">
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">CDN 域名</label>
-              <input v-model="form.cdn" type="text" placeholder="https://cdn.example.com" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              <label class="block label-mono text-muted mb-2 block">CDN 域名</label>
+              <input v-model="form.cdn" type="text" placeholder="https://cdn.example.com" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
             </div>
             <div v-if="!isLocal" class="pt-2 border-t border-zinc-100">
               <p class="text-xs font-medium text-zinc-500 mb-3">STS AssumeRole（可选）</p>
               <div class="space-y-3">
                 <div>
-                  <label class="block text-xs font-medium text-zinc-700 mb-1.5">Duration（秒）</label>
-                  <input v-model.number="form.durationSeconds" type="number" placeholder="3600" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                  <label class="block label-mono text-muted mb-2 block">Duration（秒）</label>
+                  <input v-model.number="form.durationSeconds" type="number" placeholder="3600" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-zinc-700 mb-1.5">RoleArn</label>
-                  <input v-model="form.roleArn" type="text" placeholder="acs:ram::UID:role/name" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                  <label class="block label-mono text-muted mb-2 block">RoleArn</label>
+                  <input v-model="form.roleArn" type="text" placeholder="acs:ram::UID:role/name" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-zinc-700 mb-1.5">RoleSessionName</label>
-                  <input v-model="form.roleSessionName" type="text" placeholder="pixwharf-session" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                  <label class="block label-mono text-muted mb-2 block">RoleSessionName</label>
+                  <input v-model="form.roleSessionName" type="text" placeholder="pixwharf-session" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent" />
                 </div>
               </div>
             </div>
@@ -152,7 +153,7 @@
     <Teleport to="body">
       <div v-if="deleteTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" @click="deleteTarget = null" />
-        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+        <div class="relative border border-line bg-paper w-full max-w-sm p-6">
           <h3 class="text-base font-semibold text-zinc-900 mb-2">确认删除</h3>
           <p class="text-sm text-zinc-500 mb-5">
             将删除驱动 <span class="font-medium text-zinc-700">{{ providerLabel(deleteTarget.provider) }}（{{ deleteTarget.bucket }}）</span>，此操作不可撤销。
@@ -172,15 +173,15 @@
     <Teleport to="body">
       <div v-if="migrateSource" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" @click="closeMigrate" />
-        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        <div class="relative border border-line bg-paper w-full max-w-md p-6">
           <h3 class="text-base font-semibold text-zinc-900 mb-1">迁移文件</h3>
           <p class="text-sm text-zinc-500 mb-5">
             从 <span class="font-medium text-zinc-700">{{ providerLabel(migrateSource.provider) }}（{{ migrateSource.provider === 'local' ? migrateSource.dir : migrateSource.bucket }}）</span> 把所有未删除文件迁移到目标存储，衍生图会在目标存储重新生成。
           </p>
           <div class="space-y-4 mb-5">
             <div>
-              <label class="block text-xs font-medium text-zinc-700 mb-1.5">目标驱动 <span class="text-red-400">*</span></label>
-              <select v-model="migrateTargetId" class="w-full text-sm px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 bg-white">
+              <label class="block label-mono text-muted mb-2 block">目标驱动 <span class="text-red-400">*</span></label>
+              <select v-model="migrateTargetId" class="w-full text-[13px] px-3 py-2 border border-line bg-white focus:outline-none focus:border-accent bg-white">
                 <option :value="0">请选择目标驱动</option>
                 <option v-for="d in migrateTargets" :key="d.id" :value="d.id">
                   {{ providerLabel(d.provider) }} · {{ d.provider === 'local' ? d.dir : d.bucket }}{{ d.region ? ' · ' + d.region : '' }}

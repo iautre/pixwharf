@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS public.file
     remark    character varying,
     old_key   character varying,
     meta      jsonb,
+    tags      jsonb DEFAULT '[]'::jsonb,
     CONSTRAINT file_unique UNIQUE (key)
 );
 

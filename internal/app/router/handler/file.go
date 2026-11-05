@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
@@ -18,25 +19,46 @@ import (
 )
 
 type FileRes struct {
-	Key     string          `json:"key"`
-	Url     string          `json:"url"`
-	Name    string          `json:"name"`
-	Size    int64           `json:"size"`
-	Md5     string          `json:"md5"`
-	Mime    string          `json:"mime,omitempty"`
-	Width   int             `json:"width,omitempty"`
-	Height  int             `json:"height,omitempty"`
-	Created string          `json:"created,omitempty"`
-	Remark  string          `json:"remark,omitempty"`
-	Tags    []string        `json:"tags"`
-	Meta    *model.ExifMeta `json:"meta,omitempty"`
+	Key      string          `json:"key"`
+	Url      string          `json:"url"`
+	ThumbUrl string          `json:"thumbUrl,omitempty"`
+	Name     string          `json:"name"`
+	Size     int64           `json:"size"`
+	Md5      string          `json:"md5"`
+	Mime     string          `json:"mime,omitempty"`
+	Width    int             `json:"width,omitempty"`
+	Height   int             `json:"height,omitempty"`
+	Created  string          `json:"created,omitempty"`
+	Remark   string          `json:"remark,omitempty"`
+	Tags     []string        `json:"tags"`
+	Meta     *model.ExifMeta `json:"meta,omitempty"`
 }
 
-// buildFileUrl 构造文件访问 URL，优先取 SERVER_DOMAIN 环境变量，否则用 p1.example.com
+// FileListRes 分页列表响应
+type FileListRes struct {
+	List  []*FileRes `json:"list"`
+	Total int64      `json:"total"`
+}
+
+// thumbWidth 只放行固定宽度，避免任意尺寸被拿去刷图片处理
+func thumbWidth(v string) int {
+	switch v {
+	case "200":
+		return 200
+	case "400":
+		return 400
+	case "800":
+		return 800
+	default:
+		return 0
+	}
+}
+
+// buildFileUrl 构造文件访问 URL，优先取 SERVER_DOMAIN 环境变量，否则用 pixwharf.example.com
 func buildFileUrl(key string) string {
 	domain := os.Getenv("SERVER_DOMAIN")
 	if domain == "" {
-		domain = "https://p1.example.com"
+		domain = "https://pixwharf.example.com"
 	}
 	return fmt.Sprintf("%s/%s/1", domain, key)
 }
@@ -51,7 +73,8 @@ func (c *FileHandler) Redirect(ctx *gin.Context) {
 	key := ctx.Param(constant.FILE_KEY)
 	tp := ctx.MustGet(constant.IMAGE_PROCESS_TYPE).(string)
 	var svc service.FileService
-	fileUrl, isImg, localFile, err := svc.GetRedirectUrl(ctx, key, tp)
+	// ?w=400 走对象存储的图片缩放，仅用于图库缩略图；不带 w 的外链仍是原图
+	fileUrl, isImg, localFile, err := svc.GetRedirectUrl(ctx, key, tp, thumbWidth(ctx.Query("w")))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			ctx.AbortWithStatus(http.StatusNotFound)
@@ -80,7 +103,16 @@ func (c *FileHandler) Redirect(ctx *gin.Context) {
 	if s, ok := other.(string); ok && s != "" {
 		otherStr = fmt.Sprintf("%s%s", constant.IMAGE_PROCESS_TYPE_SEP, s)
 	}
-	ctx.Redirect(http.StatusFound, fmt.Sprintf("%s%s", fileUrl, otherStr))
+	// 老式 !参数要插在 query 之前，不能拼到已经带 ?x-oss-process= 的 URL 末尾
+	location := fileUrl
+	if otherStr != "" {
+		if i := strings.IndexByte(location, '?'); i >= 0 {
+			location = location[:i] + otherStr + location[i:]
+		} else {
+			location += otherStr
+		}
+	}
+	ctx.Redirect(http.StatusFound, location)
 	ctx.Abort()
 }
 
@@ -141,33 +173,42 @@ func (c *FileHandler) Process(ctx *gin.Context) {
 }
 
 func (c *FileHandler) List(ctx *gin.Context) {
+	page, _ := strconv.Atoi(ctx.Query("page"))
+	size, _ := strconv.Atoi(ctx.Query("size"))
 	var svc service.FileService
-	files, err := svc.List(ctx)
+	files, total, err := svc.List(ctx, dto.FileListQuery{
+		Page: page,
+		Size: size,
+		Q:    strings.TrimSpace(ctx.Query("q")),
+		Tag:  strings.TrimSpace(ctx.Query("tag")),
+	})
 	if err != nil {
 		ctx.Error(err)
 		return
 	}
 	res := make([]*FileRes, 0, len(files))
 	for _, f := range files {
+		url := buildFileUrl(f.GetKey())
 		r := &FileRes{
-			Key:    f.GetKey(),
-			Url:    buildFileUrl(f.GetKey()),
-			Name:   f.Name,
-			Size:   f.Size,
-			Md5:    f.Md5,
-			Mime:   f.Mime,
-			Width:  f.Width,
-			Height: f.Height,
-			Remark: f.Remark,
-			Tags:   f.Tags,
-			Meta:   f.Meta,
+			Key:      f.GetKey(),
+			Url:      url,
+			ThumbUrl: url + "?w=400",
+			Name:     f.Name,
+			Size:     f.Size,
+			Md5:      f.Md5,
+			Mime:     f.Mime,
+			Width:    f.Width,
+			Height:   f.Height,
+			Remark:   f.Remark,
+			Tags:     f.Tags,
+			Meta:     f.Meta,
 		}
 		if f.Created != nil {
 			r.Created = f.Created.Format("2006-01-02 15:04:05")
 		}
 		res = append(res, r)
 	}
-	gowk.Success(ctx, res)
+	gowk.Success(ctx, &FileListRes{List: res, Total: total})
 }
 
 func (c *FileHandler) Delete(ctx *gin.Context) {

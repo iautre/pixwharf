@@ -16,10 +16,33 @@ import (
 func Routers() *gin.Engine {
 	router := gowk.New()
 
-	// 前端静态文件
-	distFS, _ := fs.Sub(web.FS, "dist")
-	router.GET("/console", func(c *gin.Context) { c.Redirect(http.StatusMovedPermanently, "/console/") })
-	router.StaticFS("/console/", http.FS(distFS))
+	// 前端 SPA（history 模式）：
+	//   /              首页上传页
+	//   /console/*     控制台（图库 / 设置）
+	//   /assets/*      构建产物
+	// gin 静态段优先于参数段，所以这些路径会盖过下面的 /:name/:tp，
+	// 已发出的图片外链 /{key}/{tp} 仍走 Redirect，不受影响。
+	distFS, err := fs.Sub(web.FS, "dist")
+	if err != nil {
+		panic(err)
+	}
+	indexHTML, err := fs.ReadFile(distFS, "index.html")
+	if err != nil {
+		panic(err)
+	}
+	serveIndex := func(c *gin.Context) {
+		c.Header("Cache-Control", "no-cache")
+		c.Data(http.StatusOK, "text/html; charset=utf-8", indexHTML)
+	}
+	assetsFS, err := fs.Sub(distFS, "assets")
+	if err != nil {
+		panic(err)
+	}
+
+	router.GET("/", serveIndex)
+	router.GET("/console", serveIndex)
+	router.GET("/console/*filepath", serveIndex)
+	router.StaticFS("/assets", http.FS(assetsFS))
 
 	var (
 		fileHandler   handler.FileHandler

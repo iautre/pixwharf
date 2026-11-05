@@ -11,6 +11,36 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countFilesPage = `-- name: CountFilesPage :one
+SELECT count(*)
+FROM file
+WHERE deleted IS NULL
+  AND COALESCE(name, '') ILIKE $1::text
+  AND COALESCE(tags, '[]'::jsonb) @> $2::jsonb
+`
+
+type CountFilesPageParams struct {
+	NamePattern string `json:"name_pattern"`
+	TagsFilter  []byte `json:"tags_filter"`
+}
+
+func (q *Queries) CountFilesPage(ctx context.Context, arg CountFilesPageParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countFilesPage, arg.NamePattern, arg.TagsFilter)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteProcessesByFileId = `-- name: DeleteProcessesByFileId :exec
+DELETE FROM file_process
+WHERE file_id = $1
+`
+
+func (q *Queries) DeleteProcessesByFileId(ctx context.Context, fileID pgtype.Int4) error {
+	_, err := q.db.Exec(ctx, deleteProcessesByFileId, fileID)
+	return err
+}
+
 const getFileById = `-- name: GetFileById :one
 SELECT id, key, mime, name, ext, path, dir, width, height, md5, sha256, size, user_id, app_id, driver_id, created, deleted, remark, old_key, meta, tags
 FROM file
@@ -368,34 +398,69 @@ func (q *Queries) ListFilesByDriverId(ctx context.Context, driverID pgtype.Int4)
 	return items, nil
 }
 
-const updateFileStorage = `-- name: UpdateFileStorage :exec
-UPDATE file
-SET driver_id = $1,
-    dir       = $2,
-    path      = $3
-WHERE id = $4
+const listFilesPage = `-- name: ListFilesPage :many
+SELECT id, key, mime, name, ext, path, dir, width, height, md5, sha256, size, user_id, app_id, driver_id, created, deleted, remark, old_key, meta, tags
+FROM file
+WHERE deleted IS NULL
+  AND COALESCE(name, '') ILIKE $1::text
+  AND COALESCE(tags, '[]'::jsonb) @> $2::jsonb
+ORDER BY created DESC NULLS LAST, id DESC
+LIMIT $4 OFFSET $3
 `
 
-type UpdateFileStorageParams struct {
-	DriverID pgtype.Int4 `json:"driver_id"`
-	Dir      pgtype.Text `json:"dir"`
-	Path     pgtype.Text `json:"path"`
-	ID       int32       `json:"id"`
+type ListFilesPageParams struct {
+	NamePattern string `json:"name_pattern"`
+	TagsFilter  []byte `json:"tags_filter"`
+	PageOffset  int32  `json:"page_offset"`
+	PageSize    int32  `json:"page_size"`
 }
 
-func (q *Queries) UpdateFileStorage(ctx context.Context, arg UpdateFileStorageParams) error {
-	_, err := q.db.Exec(ctx, updateFileStorage, arg.DriverID, arg.Dir, arg.Path, arg.ID)
-	return err
-}
-
-const deleteProcessesByFileId = `-- name: DeleteProcessesByFileId :exec
-DELETE FROM file_process
-WHERE file_id = $1
-`
-
-func (q *Queries) DeleteProcessesByFileId(ctx context.Context, fileID pgtype.Int4) error {
-	_, err := q.db.Exec(ctx, deleteProcessesByFileId, fileID)
-	return err
+// 列表分页。name_pattern 传 '%关键词%'（无搜索时传 '%'），tags_filter 传 JSON 数组（无筛选时传 '[]'）。
+func (q *Queries) ListFilesPage(ctx context.Context, arg ListFilesPageParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, listFilesPage,
+		arg.NamePattern,
+		arg.TagsFilter,
+		arg.PageOffset,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.Key,
+			&i.Mime,
+			&i.Name,
+			&i.Ext,
+			&i.Path,
+			&i.Dir,
+			&i.Width,
+			&i.Height,
+			&i.Md5,
+			&i.Sha256,
+			&i.Size,
+			&i.UserID,
+			&i.AppID,
+			&i.DriverID,
+			&i.Created,
+			&i.Deleted,
+			&i.Remark,
+			&i.OldKey,
+			&i.Meta,
+			&i.Tags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const softDeleteFile = `-- name: SoftDeleteFile :exec
@@ -495,7 +560,10 @@ func (q *Queries) UpdateFile(ctx context.Context, arg UpdateFileParams) (File, e
 }
 
 const updateFileMeta = `-- name: UpdateFileMeta :exec
-UPDATE file SET remark = $1, tags = $2 WHERE key = $3
+UPDATE file
+SET remark = $1,
+    tags   = $2
+WHERE key = $3
 `
 
 type UpdateFileMetaParams struct {
@@ -506,6 +574,31 @@ type UpdateFileMetaParams struct {
 
 func (q *Queries) UpdateFileMeta(ctx context.Context, arg UpdateFileMetaParams) error {
 	_, err := q.db.Exec(ctx, updateFileMeta, arg.Remark, arg.Tags, arg.Key)
+	return err
+}
+
+const updateFileStorage = `-- name: UpdateFileStorage :exec
+UPDATE file
+SET driver_id = $1,
+    dir       = $2,
+    path      = $3
+WHERE id = $4
+`
+
+type UpdateFileStorageParams struct {
+	DriverID pgtype.Int4 `json:"driver_id"`
+	Dir      pgtype.Text `json:"dir"`
+	Path     pgtype.Text `json:"path"`
+	ID       int32       `json:"id"`
+}
+
+func (q *Queries) UpdateFileStorage(ctx context.Context, arg UpdateFileStorageParams) error {
+	_, err := q.db.Exec(ctx, updateFileStorage,
+		arg.DriverID,
+		arg.Dir,
+		arg.Path,
+		arg.ID,
+	)
 	return err
 }
 

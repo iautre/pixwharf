@@ -1,9 +1,11 @@
+# 构建上下文是 pixwharf 目录本身（不是父目录 coding/）
 front/node_modules
+front/.vite
 web/dist
+.release
 *.local
 .env*
 .git
 .gitignore
-dist
-# 部署仅用环境变量，不打包 conf.toml
 conf.toml
+.DS_Store
