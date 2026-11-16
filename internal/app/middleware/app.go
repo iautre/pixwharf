@@ -14,6 +14,10 @@ func CheckAppMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		key := ctx.Param("key")
 		secret := ctx.GetHeader("X-App-Secret")
+		if secret == "" {
+			// 兼容旧版请求头
+			secret = ctx.GetHeader("X-Autre-Secret")
+		}
 		if key == "" || secret == "" {
 			ctx.Error(constant.ERR_APP_KEY)
 			ctx.Abort()

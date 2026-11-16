@@ -3,9 +3,9 @@ import { useUserStore } from '@/store/modules/user'
 import { requireLogin } from '@/composables/useLoginModal'
 
 // history 模式，干净路径：
-//   https://pixwharf.example.com/                     上传页
-//   https://pixwharf.example.com/console/files      图库
-//   https://pixwharf.example.com/console/settings/* 设置
+//   /                     上传页
+//   /console/files        图库
+//   /console/settings/*   设置
 // 后端对 / 和 /console/* 都返回 index.html；/assets/* 走静态文件。
 
 // 兼容改版前的 hash 链接：/console/#/files → /console/files，不留 #/ 尾巴

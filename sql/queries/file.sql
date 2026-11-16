@@ -107,3 +107,26 @@ RETURNING *;
 INSERT INTO file_biz (file_id, name, key)
 VALUES ($1, $2, $3)
 RETURNING *;
+
+-- name: CountFilesByDriverId :one
+SELECT count(*)
+FROM file
+WHERE driver_id = $1
+  AND deleted IS NULL;
+
+-- name: ListFilesForMigration :many
+SELECT id, key, ext, dir, path, md5, app_id, driver_id, created
+FROM file
+WHERE driver_id = $1
+  AND deleted IS NULL
+ORDER BY id ASC;
+
+-- name: StatsDriversByUserId :many
+-- 存储驱动列表用：按驱动聚合文件数与占用字节。
+-- 走 driver 表判断归属，而不是 file.user_id —— 早期数据的 user_id 可能为空。
+SELECT f.driver_id, count(*) AS file_count, COALESCE(sum(f.size), 0)::bigint AS total_size
+FROM file f
+         JOIN driver d ON d.id = f.driver_id
+WHERE d.user_id = $1
+  AND f.deleted IS NULL
+GROUP BY f.driver_id;

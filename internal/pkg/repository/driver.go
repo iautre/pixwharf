@@ -12,6 +12,7 @@ type DriverRepository interface {
 	GetById(ctx context.Context, id uint64) (*model.Driver, error)
 	GetByKey(ctx context.Context, key string) (*model.Driver, error)
 	GetByUserId(ctx context.Context, userId uint64) ([]*model.Driver, error)
+	StatsByUserId(ctx context.Context, userId uint64) (map[uint64]*model.DriverStat, error)
 	Delete(ctx context.Context, id uint64) error
 }
 

@@ -10,27 +10,19 @@ import (
 	"github.com/iautre/pixwharf/internal/pkg/constant"
 )
 
-var RedirectUrls = [...]string{"https://p2.static.example.com", "https://p1.static.example.com"}
-
-// 预览中间件
+// 预览中间件：校验 {tp} 是否是支持的图片处理类型
 func PreviewMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		// if ctx.Request.Host == "upload.example.net" {
 		tp := ctx.Param(constant.IMAGE_PROCESS_TYPE)
 		tps := strings.Split(tp, constant.IMAGE_PROCESS_TYPE_SEP)
 		tp = tps[0]
-		_, ok := constant.PROCESS_TYPE[tp]
-		if !ok {
+		if _, ok := constant.PROCESS_TYPE[tp]; !ok {
 			ctx.AbortWithStatus(http.StatusNotFound)
 			return
 		}
 		ctx.Set(constant.IMAGE_PROCESS_TYPE, tp)
 		ctx.Set(constant.IMAGE_PROCESS_TYPE_OTHER, strings.Join(tps[1:], constant.IMAGE_PROCESS_TYPE_SEP))
 		ctx.Next()
-		// }
-		// //upload时，跳转
-		// ctx.Redirect(http.StatusTemporaryRedirect, fmt.Sprintf("%s%s", RedirectUrls[rand.Intn(2)], ctx.Request.RequestURI))
-		// ctx.Abort()
 	}
 }
 

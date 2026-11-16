@@ -25,10 +25,20 @@ type Driver struct {
 	Cdn          string       `json:"cdn"`
 	Created      *gowk.Time   `json:"created"`
 	Updated      *gowk.Time   `json:"updated"`
+
+	// 以下两项不是 driver 表的列，列表接口按 file 表实时聚合后填进来
+	FileCount int64 `json:"fileCount"`
+	TotalSize int64 `json:"totalSize"`
 }
 
 func (d *Driver) TableName() string {
 	return "driver"
+}
+
+// DriverStat 单个驱动下的文件数与占用字节（实时聚合 file 表得到）
+type DriverStat struct {
+	FileCount int64 `json:"fileCount"`
+	TotalSize int64 `json:"totalSize"`
 }
 
 type AssumeRole struct {

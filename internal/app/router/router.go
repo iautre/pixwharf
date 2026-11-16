@@ -10,7 +10,7 @@ import (
 	"github.com/iautre/pixwharf/internal/app/mcpserver"
 	"github.com/iautre/pixwharf/internal/app/middleware"
 	"github.com/iautre/pixwharf/internal/app/router/handler"
-	"github.com/iautre/pixwharf/web"
+	"github.com/iautre/pixwharf/internal/web"
 )
 
 func Routers() *gin.Engine {
@@ -45,9 +45,10 @@ func Routers() *gin.Engine {
 	router.StaticFS("/assets", http.FS(assetsFS))
 
 	var (
-		fileHandler   handler.FileHandler
-		appHandler    handler.AppHandler
-		driverHandler handler.DriverHandler
+		fileHandler      handler.FileHandler
+		appHandler       handler.AppHandler
+		driverHandler    handler.DriverHandler
+		migrationHandler handler.MigrationHandler
 	)
 
 	// auth 路由挂载 + 中间件 + 登录入口（远程 gRPC，需 AUTH_GRPC_ADDR）
@@ -97,7 +98,6 @@ func Routers() *gin.Engine {
 		middleware.CheckDriverMiddleware(),
 		fileHandler.Upload)
 	api.POST("/file/process", fileHandler.Process)
-	api.POST("/file/migrate", fileHandler.Migrate)
 	api.DELETE("file/:name", fileHandler.Delete)
 	api.GET("/app", appHandler.List)
 	api.POST("/app", appHandler.Add)
@@ -107,6 +107,12 @@ func Routers() *gin.Engine {
 	api.POST("/driver", driverHandler.Add)
 	api.PUT("/driver/:id", driverHandler.Update)
 	api.DELETE("/driver/:id", driverHandler.Delete)
+
+	// 驱动迁移：后台任务，POST 建任务、GET 轮询进度
+	api.GET("/migration", migrationHandler.List)
+	api.POST("/migration", migrationHandler.Start)
+	api.GET("/migration/:id", migrationHandler.Get)
+	api.POST("/migration/:id/cancel", migrationHandler.Cancel)
 
 	return router
 }

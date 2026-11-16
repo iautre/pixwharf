@@ -5,6 +5,18 @@ go.work
 go.work.sum
 .idea
 conf.toml
+conf.ini
+conf.yaml
+conf.yml
+conf.local.*
 .env
-web/dist
-.release
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+internal/web/dist
+# compose 挂载的 local 驱动数据目录
+data/
+pixwharf

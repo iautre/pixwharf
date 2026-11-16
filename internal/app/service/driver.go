@@ -14,7 +14,23 @@ type DriverService struct{}
 
 func (s *DriverService) List(ctx context.Context) ([]*model.Driver, error) {
 	user := ctx.Value(auth.ContextUserKey).(*auth.User)
-	return repository.NewDriverRepository().GetByUserId(ctx, uint64(user.Id))
+	repo := repository.NewDriverRepository()
+	drivers, err := repo.GetByUserId(ctx, uint64(user.Id))
+	if err != nil {
+		return nil, err
+	}
+	// 统计失败不影响列表本身，前端最多是不显示文件数
+	stats, err := repo.StatsByUserId(ctx, uint64(user.Id))
+	if err != nil {
+		return drivers, nil
+	}
+	for _, d := range drivers {
+		if st, ok := stats[d.Id]; ok {
+			d.FileCount = st.FileCount
+			d.TotalSize = st.TotalSize
+		}
+	}
+	return drivers, nil
 }
 
 func (s *DriverService) CreateDriver(ctx context.Context, params *dto.AddDriverParams) (*model.Driver, error) {

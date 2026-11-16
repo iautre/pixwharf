@@ -11,6 +11,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countFilesByDriverId = `-- name: CountFilesByDriverId :one
+SELECT count(*)
+FROM file
+WHERE driver_id = $1
+  AND deleted IS NULL
+`
+
+func (q *Queries) CountFilesByDriverId(ctx context.Context, driverID pgtype.Int4) (int64, error) {
+	row := q.db.QueryRow(ctx, countFilesByDriverId, driverID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countFilesPage = `-- name: CountFilesPage :one
 SELECT count(*)
 FROM file
@@ -398,6 +412,56 @@ func (q *Queries) ListFilesByDriverId(ctx context.Context, driverID pgtype.Int4)
 	return items, nil
 }
 
+const listFilesForMigration = `-- name: ListFilesForMigration :many
+SELECT id, key, ext, dir, path, md5, app_id, driver_id, created
+FROM file
+WHERE driver_id = $1
+  AND deleted IS NULL
+ORDER BY id ASC
+`
+
+type ListFilesForMigrationRow struct {
+	ID       int32              `json:"id"`
+	Key      pgtype.Text        `json:"key"`
+	Ext      pgtype.Text        `json:"ext"`
+	Dir      pgtype.Text        `json:"dir"`
+	Path     pgtype.Text        `json:"path"`
+	Md5      pgtype.Text        `json:"md5"`
+	AppID    pgtype.Int4        `json:"app_id"`
+	DriverID pgtype.Int4        `json:"driver_id"`
+	Created  pgtype.Timestamptz `json:"created"`
+}
+
+func (q *Queries) ListFilesForMigration(ctx context.Context, driverID pgtype.Int4) ([]ListFilesForMigrationRow, error) {
+	rows, err := q.db.Query(ctx, listFilesForMigration, driverID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFilesForMigrationRow{}
+	for rows.Next() {
+		var i ListFilesForMigrationRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Key,
+			&i.Ext,
+			&i.Dir,
+			&i.Path,
+			&i.Md5,
+			&i.AppID,
+			&i.DriverID,
+			&i.Created,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFilesPage = `-- name: ListFilesPage :many
 SELECT id, key, mime, name, ext, path, dir, width, height, md5, sha256, size, user_id, app_id, driver_id, created, deleted, remark, old_key, meta, tags
 FROM file
@@ -477,6 +541,43 @@ type SoftDeleteFileParams struct {
 func (q *Queries) SoftDeleteFile(ctx context.Context, arg SoftDeleteFileParams) error {
 	_, err := q.db.Exec(ctx, softDeleteFile, arg.Deleted, arg.Key)
 	return err
+}
+
+const statsDriversByUserId = `-- name: StatsDriversByUserId :many
+SELECT f.driver_id, count(*) AS file_count, COALESCE(sum(f.size), 0)::bigint AS total_size
+FROM file f
+         JOIN driver d ON d.id = f.driver_id
+WHERE d.user_id = $1
+  AND f.deleted IS NULL
+GROUP BY f.driver_id
+`
+
+type StatsDriversByUserIdRow struct {
+	DriverID  pgtype.Int4 `json:"driver_id"`
+	FileCount int64       `json:"file_count"`
+	TotalSize int64       `json:"total_size"`
+}
+
+// 存储驱动列表用：按驱动聚合文件数与占用字节。
+// 走 driver 表判断归属，而不是 file.user_id —— 早期数据的 user_id 可能为空。
+func (q *Queries) StatsDriversByUserId(ctx context.Context, userID pgtype.Int4) ([]StatsDriversByUserIdRow, error) {
+	rows, err := q.db.Query(ctx, statsDriversByUserId, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StatsDriversByUserIdRow{}
+	for rows.Next() {
+		var i StatsDriversByUserIdRow
+		if err := rows.Scan(&i.DriverID, &i.FileCount, &i.TotalSize); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateFile = `-- name: UpdateFile :one

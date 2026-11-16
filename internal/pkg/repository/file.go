@@ -18,6 +18,10 @@ type FileRepository interface {
 	Delete(context.Context, string) error
 	UpdateMeta(ctx context.Context, key string, remark string, tags []string) error
 	ListByDriverId(ctx context.Context, driverId uint64) ([]*model.File, error)
+	// CountByDriverId 统计某驱动下未删除文件数量
+	CountByDriverId(ctx context.Context, driverId uint64) (int64, error)
+	// ListForMigration 迁移专用：只取路径相关字段，不逐行加载衍生记录
+	ListForMigration(ctx context.Context, driverId uint64) ([]*model.File, error)
 	UpdateStorage(ctx context.Context, fileId, driverId uint64, dir, path string) error
 	DeleteProcesses(ctx context.Context, fileId uint64) error
 }

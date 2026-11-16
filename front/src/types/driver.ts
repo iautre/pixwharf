@@ -29,6 +29,8 @@ export interface DriverInfo {
   cdn: string
   status: number
   created?: string
+  fileCount?: number
+  totalSize?: number
   assumeRole?: {
     durationSeconds?: number
     roleArn?: string
@@ -58,24 +60,3 @@ export const PROVIDERS = [
   { value: 'cos', label: '腾讯云 COS' },
   { value: 'local', label: '本地存储' },
 ]
-
-export interface MigrateParams {
-  sourceDriverId: number
-  targetDriverId: number
-  deleteSource?: boolean
-}
-
-export interface MigrationFailure {
-  fileId: number
-  key: string
-  path: string
-  error: string
-}
-
-export interface MigrationResult {
-  total: number
-  migrated: number
-  skipped: number
-  failed: number
-  failures?: MigrationFailure[]
-}

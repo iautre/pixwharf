@@ -129,6 +129,26 @@ func (r *Driver) Delete(ctx context.Context, id uint64) error {
 	return q(gowk.DB(ctx)).DeleteDriver(ctx, int32(id))
 }
 
+// StatsByUserId 按驱动聚合当前用户的文件数与占用字节，返回 driverId -> 统计。
+// 没有文件的驱动不会出现在结果里，调用方按零值处理。
+func (r *Driver) StatsByUserId(ctx context.Context, userId uint64) (map[uint64]*model.DriverStat, error) {
+	rows, err := q(gowk.DB(ctx)).StatsDriversByUserId(ctx, pi(int64(userId)))
+	if err != nil {
+		return nil, err
+	}
+	stats := make(map[uint64]*model.DriverStat, len(rows))
+	for _, row := range rows {
+		if !row.DriverID.Valid {
+			continue
+		}
+		stats[uint64(row.DriverID.Int32)] = &model.DriverStat{
+			FileCount: row.FileCount,
+			TotalSize: row.TotalSize,
+		}
+	}
+	return stats, nil
+}
+
 func (r *Driver) loadWithRole(ctx context.Context, d idb.Driver) (*model.Driver, error) {
 	m := toModelDriver(d)
 	if !d.AssumeRoleID.Valid || d.AssumeRoleID.Int32 == 0 {

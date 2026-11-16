@@ -96,6 +96,27 @@ type FileProcess struct {
 	Dir     pgtype.Text        `json:"dir"`
 }
 
+type MigrationTask struct {
+	ID             int32              `json:"id"`
+	UserID         pgtype.Int4        `json:"user_id"`
+	SourceDriverID pgtype.Int4        `json:"source_driver_id"`
+	TargetDriverID pgtype.Int4        `json:"target_driver_id"`
+	Mode           pgtype.Text        `json:"mode"`
+	DeleteSource   pgtype.Bool        `json:"delete_source"`
+	KeepPath       pgtype.Bool        `json:"keep_path"`
+	Force          pgtype.Bool        `json:"force"`
+	Status         pgtype.Text        `json:"status"`
+	Total          pgtype.Int4        `json:"total"`
+	Done           pgtype.Int4        `json:"done"`
+	Skipped        pgtype.Int4        `json:"skipped"`
+	Failed         pgtype.Int4        `json:"failed"`
+	Message        pgtype.Text        `json:"message"`
+	Failures       []byte             `json:"failures"`
+	Created        pgtype.Timestamptz `json:"created"`
+	Updated        pgtype.Timestamptz `json:"updated"`
+	Finished       pgtype.Timestamptz `json:"finished"`
+}
+
 type User struct {
 	ID        int32              `json:"id"`
 	Phone     pgtype.Text        `json:"phone"`

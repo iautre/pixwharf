@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# 提交前拦截敏感信息。
+#
+# 两层规则：
+#   1. 通用规则内置在本文件里，随仓库分发
+#   2. 项目私有词表从 .git/private-patterns 读取，只存在于本地，不进仓库
+#      （每行一个 grep -E 片段，以 # 开头为注释）
+#
+# 启用：git config core.hooksPath .githooks
+# 跳过：git commit --no-verify（只在明确知道自己在干什么时用）
+
+set -uo pipefail
+
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+# ---- 1. 文件名黑名单：配置与密钥文件不该进仓库 ----
+blocked=$(printf '%s\n' "$staged" \
+    | grep -Ev '(^|/)\.env\.example$' \
+    | grep -E '(^|/)\.env($|\.)|\.env$|(^|/)conf\.(ini|ya?ml)$|\.(pem|key|p12|pfx)$' || true)
+if [ -n "$blocked" ]; then
+    printf '拒绝提交：配置文件或密钥文件\n'
+    printf '%s\n' "$blocked" | sed 's/^/    /'
+    printf '    如果确实要提交模板，请改名为 .env.example\n'
+    fail=1
+fi
+
+# ---- 2. 内容规则 ----
+# 私钥、云厂商密钥、OpenAI 风格 key、大陆手机号
+pattern='-----BEGIN [A-Z ]*PRIVATE KEY-----'
+pattern="$pattern"'|LTAI[0-9A-Za-z]{12,}'
+pattern="$pattern"'|AKID[0-9A-Za-z]{12,}'
+pattern="$pattern"'|sk-[A-Za-z0-9]{20,}'
+pattern="$pattern"'|(^|[^0-9])1[3-9][0-9]{9}([^0-9]|$)'
+# 形如 password = 引号包裹的长串（8 位以上）
+pattern="$pattern"'|(password|passwd|secret|token|api[_-]?key)[^=:"'"'"'\n]{0,20}[=:][[:space:]]*["'"'"'][A-Za-z0-9!@#$%^&*_+./-]{8,}["'"'"']'
+
+# ---- 3. 合入本地私有词表 ----
+if [ -f .git/private-patterns ]; then
+    priv=$(grep -vE '^[[:space:]]*(#|$)' .git/private-patterns | paste -sd'|' -)
+    [ -n "${priv:-}" ] && pattern="$pattern|$priv"
+fi
+
+while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    # 跳过二进制文件
+    grep -Iq . "$f" 2>/dev/null || continue
+    # -- 必须保留：pattern 以 "-----BEGIN" 开头，否则会被当成 grep 选项
+    if grep -nIE -- "$pattern" "$f" >/dev/null 2>&1; then
+        printf '拒绝提交：%s 含疑似敏感信息\n' "$f"
+        grep -nIE -- "$pattern" "$f" | head -3 | sed 's/^/    /'
+        fail=1
+    fi
+done <<< "$staged"
+
+if [ "$fail" -ne 0 ]; then
+    printf '\n提交已中止。确认无误后可用 git commit --no-verify 跳过。\n'
+fi
+exit "$fail"

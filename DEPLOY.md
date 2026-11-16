@@ -1,76 +1,142 @@
-# pixwharf 部署说明
+# 部署说明
 
-部署**仅使用环境变量**，不需要 `conf.toml`。Postgres / Redis / auth gRPC 都用服务器上已有的服务。
+配置**只用环境变量**，没有配置文件。PostgreSQL、Redis、auth gRPC 都需要事先准备好。
 
-线上入口：前端用 history 模式挂在根路径，vite base 为 `/`。
+## 运行形态
+
+前端用 history 模式挂在根路径，vite `base` 为 `/`：
 
 | 路径 | 内容 |
-|------|------|
-| `https://pixwharf.example.com/` | 首页上传页 |
-| `https://pixwharf.example.com/console/files` | 图库（需登录） |
-| `https://pixwharf.example.com/console/settings/*` | 设置（需登录） |
-| `https://pixwharf.example.com/{key}/{tp}` | 图片外链，302 到对象存储 |
+| --- | --- |
+| `/` | 首页上传页 |
+| `/console/files` | 图库（需登录） |
+| `/console/settings/*` | 设置（需登录） |
+| `/{key}/{tp}` | 图片外链，302 到对象存储或本地文件 |
 
-后端 `Routers()` 对 `/`、`/console`、`/console/*` 统一返回 `index.html`，`/assets/*` 走 `StaticFS`。gin 静态段优先于参数段，所以这些路径会盖过 `/:name/:tp` 图片外链路由，两者不冲突。改版前的 hash 链接 `/console/#/files` 会被前端规范化成 `/console/files`（去掉 `#/` 尾巴），老收藏不会失效。
+后端 `Routers()` 对 `/`、`/console`、`/console/*` 统一返回 `index.html`，`/assets/*` 走 `StaticFS`。gin 的静态段优先于参数段，所以这些路径会盖过 `/:name/:tp` 外链路由，两者不冲突。旧的 hash 链接 `/console/#/files` 会被前端规范化成 `/console/files`。
 
-**域名**：主域名是 `pixwharf.example.com`。`p1.example.com` 与 `upload.example.com` 的 nginx server 块已于 2026-11-05 **下线**：配置整段移到了服务器 `conf.d/example.com.conf.legacy-domains.disabled`（后缀不是 `.conf`，nginx 不会加载），证书移到 `/srv/docker/backup/legacy-certs-20261105/`，`nginx-certforge/docker-compose.yml` 的 `NGINX_CERTFORGE_DOMAINS` 也移除了这两个域名。**已发出的 p1/upload 历史外链现在会失效**（落到默认 server 返回 403，且证书不匹配），这是下线的预期结果。要恢复：把 disabled 文件里两段 server 块贴回 `example.com.conf`、证书从备份移回 `conf/ssl/`、把域名加回签发列表，再 `nginx -t && nginx -s reload`。证书由 `nginx-certforge`（腾讯云 DNS 自动验证）签发续期；新增域名要同时改 nginx 配置和 `NGINX_CERTFORGE_DOMAINS`。`SERVER_DOMAIN` 决定新生成的图片外链用哪个域名，改完要重启容器。
+`SERVER_DOMAIN` 决定新生成的图片外链用哪个域名，改完要重启容器。反向代理需要把 `Host` 透传或改写，否则生成的链接可能指向内网地址。
 
 ## 一键发布
 
-在 `pixwharf` 目录执行：
+在项目根目录：
 
 ```bash
 make deploy
 ```
 
-链路是：本机交叉编译 Go 二进制（`linux/amd64`）→ 前端 `pnpm build` 产物由 `go:embed` 一起编进二进制 → 打成 `scratch` 镜像 → `docker save | ssh deploy@pixwharf.example.com docker load` → 服务器上删旧容器、起新容器。构建脚本见 `scripts/build-release.sh`，发布镜像是 `Dockerfile.release`。
+链路：`docker build`（镜像内先用 node 构建前端、再编译 Go，`linux/amd64`）→ `docker save | ssh <host> docker load` → 服务器上删旧容器、起新容器。
 
-不在 Docker 里跑 Go 编译的原因：Mac 上 amd64 需要 qemu 模拟，慢且 Docker 虚拟机磁盘很容易被编译缓存撑满。现在的构建上下文 `.release/` 只有几十 MB。
-
-单独构建 / 只重启：
+单独执行的几个目标：
 
 ```bash
-make build       # 只构建镜像
-make -s restart  # 镜像已在服务器上时，只重建容器
-make logs        # 看服务器日志
+make build               # 只构建镜像
+make -s restart          # 镜像已在服务器上时，只重建容器
+make logs                # 看服务器日志
+make stop                # 停掉容器
 ```
 
-## 环境变量
+`make deploy` / `make restart` 从项目根目录的 `.env`（已 gitignore）读变量，也可以命令行覆盖：
 
-| 变量 | 说明 | 示例 |
-|------|------|------|
-| `DATABASE_DSN` | 必填，现有 PostgreSQL 连接串（库名仍是 `imgagent`） | `postgres://user:pass@host:5432/imgagent?pool_max_conns=20` |
-| `REDIS_ADDR` | 必填 | `redis:6379` |
-| `REDIS_PASSWORD` / `REDIS_DB` | 可选 | |
-| `HTTP_SERVER_ADDR` | 监听地址，默认 `:80` | `:80` |
-| `SERVER_DOMAIN` | 前端生成外链用的域名 | `https://pixwharf.example.com` |
-| `AUTH_GRPC_ADDR` | 必填，远程 auth gRPC | `auth:50051` |
+| 变量 | 说明 |
+| --- | --- |
+| `DEPLOY_HOST` | ssh 目标，如 `user@your-server`，必填 |
+| `DATABASE_DSN` | PostgreSQL 连接串，必填 |
+| `REDIS_ADDR` | Redis 地址 |
+| `HTTP_SERVER_ADDR` | 容器内监听地址，默认 `:80` |
+| `SERVER_DOMAIN` | 外链域名 |
+| `AUTH_GRPC_ADDR` | 远程 auth gRPC 地址 |
+| `NETWORK` | Docker 网络，默认 `docker_net` |
+| `EXTRA_ALIAS` | 额外容器别名，默认空 |
 
-这些值从项目根目录 `.env`（已 gitignore）读入 Makefile，也可命令行覆盖。
+## 用 compose 部署
+
+和 `make deploy` 二选一。compose 的好处是变量从 `.env` 读，不用拼进 `docker run` 参数——拼进去的话密码会出现在服务器的 `ps` 和 `docker inspect` 输出里。
+
+镜像仍然在本地构建，服务器上只要 Docker：
+
+```bash
+make build
+docker save pixwharf | ssh <host> docker load
+scp compose.yaml <host>:<deploy-dir>/compose.yaml
+scp .env <host>:<deploy-dir>/.env && ssh <host> chmod 600 <deploy-dir>/.env
+```
+
+服务器上：
+
+```bash
+cd <deploy-dir> && docker compose up -d
+```
+
+反向代理接入时不要把端口暴露到宿主，改 `compose.yaml` 末尾那段：
+
+```yaml
+    # ports:
+    #   - "${HOST_PORT:-8080}:80"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: docker_net
+```
+
+容器名固定 `pixwharf`，反代里 `proxy_pass http://pixwharf:80` 不用动。
+
+`.env` 的值会被 compose 插值，密码含 `$` 时用单引号包住。改完用 `docker compose config` 核对最终注入的值。
+
+## 服务器侧
+
+- 容器名 `pixwharf`，默认不映射宿主端口，由反向代理接入 `docker_net`：
+  ```nginx
+  location / {
+      proxy_pass http://pixwharf:80;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      client_max_body_size 50m;
+  }
+  ```
+- `make restart` 会先 `docker rm -f` 再 `docker run`，避免旧容器占着网络别名。
+- 文件本身存在对象存储或本地目录，容器是无状态的，替换容器不丢文件。用本地驱动时记得挂数据卷。
+- 数据库迁移由 `gowk.AddMigrations` 在启动时自动执行，脚本全是 `CREATE TABLE IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`，重复启动安全。
+
+## 数据库
+
+需要一个 PostgreSQL 库和一份可连的 Redis。首次启动会自动建表，不需要手工执行 SQL。
+
+要手工重建 schema：
+
+```bash
+psql "$DATABASE_DSN" -f sql/schema.sql
+```
+
+`sql/schema.sql` 是 sqlc 的输入，改了表结构要同步更新它，否则 `sqlc generate` 生成的代码会和线上不一致。
 
 ## 列表接口与缩略图
 
-`GET /api/file`（需登录）已改为分页，返回 `{ list, total }`：
+`GET /api/file` 分页，返回 `{ list, total }`：
 
 | 参数 | 说明 | 默认 |
-|------|------|------|
+| --- | --- | --- |
 | `page` | 页码 | 1 |
 | `size` | 每页条数，最大 100 | 40 |
 | `q` | 文件名模糊搜索（`ILIKE`） | 空 |
 | `tag` | 标签精确筛选（`tags @>`，jsonb） | 空 |
 
-列表只跑两条 SQL（count + 分页），不再逐行查 `file_process`。`sql/queries/file.sql` 是 sqlc 源，改完要 `sqlc generate`；`sql/schema.sql` 已补上线上真实存在的 `tags jsonb` 列，否则生成时会把它丢掉。MCP 的 `list_files` 仍走 `service.All()` 全量，没跟着改。
+列表只跑两条 SQL（count + 分页），不逐行查 `file_process`。改查询要 `sqlc generate`。
 
-缩略图：列表每项多一个 `thumbUrl`，形如 `https://pixwharf.example.com/{key}/1?w=400`。`GET /{key}/{tp}?w=200|400|800` 会在 302 到对象存储时附加缩放参数（OSS 用 `x-oss-process=image/resize,w_400/quality,q_85`，COS 用 `imageMogr2/thumbnail/400x`）。**不带 `w` 的外链仍是原图**，已发出去的链接语义不变；`w` 只放行三档固定值，避免被拿去刷任意尺寸。local 驱动没有图片处理能力，自动降级成原图。
+缩略图：列表每项多一个 `thumbUrl`，形如 `{SERVER_DOMAIN}/{key}/1?w=400`。`GET /{key}/{tp}?w=200|400|800` 会在 302 到对象存储时附加缩放参数（OSS 用 `x-oss-process=image/resize,w_400/quality,q_85`，COS 用 `imageMogr2/thumbnail/400x`）。**不带 `w` 的外链仍是原图**，已发出去的链接语义不变；`w` 只放行固定三档，避免被拿去刷任意尺寸。local 驱动没有图片处理能力，自动降级成原图。
 
-## 服务器侧
+## 迁移任务
 
-- 容器名 `pixwharf`，网络 `docker_net`，不映射宿主端口，由 nginx 反代。
-- nginx 的 upstream 仍写的是 `server imgagent:80;`，所以新容器**同时挂了 `pixwharf` 和 `imgagent` 两个 network-alias**，nginx 配置不用改。哪天想彻底清掉旧名，先改 nginx upstream 再去掉 alias。
-- `make restart` 会先 `docker rm -f pixwharf imgagent`，避免旧容器抢别名。
-- 图片存在阿里云 OSS（`driver.provider = oss`），容器没有数据卷，替换容器不会丢文件。
-- 数据库迁移由 `gowk.AddMigrations` 在启动时自动执行，脚本全是 `CREATE TABLE IF NOT EXISTS`，重复启动安全。
+驱动之间的文件迁移跑在后台协程里，HTTP 请求只负责建任务并立即返回：
 
-## 备用：在容器内编译
+1. `POST /api/migration` 建任务，返回任务 id
+2. `GET /api/migration/:id` 轮询进度（`total` / `done` / `skipped` / `failed` / `percent`）
+3. `POST /api/migration/:id/cancel` 取消
 
-`Dockerfile`（注意不是 `Dockerfile.release`）保留了容器内编译的完整流程，`make build-in-container` 会用到。要求 docker.io 可达且 Docker 虚拟机有足够磁盘；国内可用 `GO_IMAGE=docker.m.daocloud.io/library/golang:1.27.3-alpine` 换源。构建上下文是 **pixwharf 目录本身**，不要用父目录（那里几十 GB）。
+进度写库做了节流（每 20 个文件或 2 秒落一次），进程重启后残留的 `running` 任务会在下次启动时标记成 `interrupted`。
+
+`switch` 模式在提交前会均匀抽 20 个文件校验目标存储里是否有对应对象，全部缺失会拒绝执行，除非显式勾选强制切换。**它不复制任何数据**，目标存储里没有对象时图片外链会立刻失效。

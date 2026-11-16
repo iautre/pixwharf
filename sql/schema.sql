@@ -130,3 +130,30 @@ CREATE TABLE IF NOT EXISTS public.file_biz
 
 CREATE SEQUENCE IF NOT EXISTS public.file_biz_id_seq AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
 ALTER SEQUENCE public.file_biz_id_seq OWNED BY public.file_biz.id;
+
+CREATE TABLE IF NOT EXISTS public.migration_task
+(
+    id               integer NOT NULL PRIMARY KEY DEFAULT nextval('public.migration_task_id_seq'::regclass),
+    user_id          integer,
+    source_driver_id integer,
+    target_driver_id integer,
+    mode             character varying,
+    delete_source    boolean DEFAULT false,
+    keep_path        boolean DEFAULT true,
+    force            boolean DEFAULT false,
+    status           character varying,
+    total            integer DEFAULT 0,
+    done             integer DEFAULT 0,
+    skipped          integer DEFAULT 0,
+    failed           integer DEFAULT 0,
+    message          text,
+    failures         jsonb,
+    created          timestamp with time zone,
+    updated          timestamp with time zone,
+    finished         timestamp with time zone
+);
+
+CREATE SEQUENCE IF NOT EXISTS public.migration_task_id_seq AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
+ALTER SEQUENCE public.migration_task_id_seq OWNED BY public.migration_task.id;
+
+CREATE INDEX IF NOT EXISTS migration_task_source_idx ON public.migration_task (source_driver_id, status);

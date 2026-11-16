@@ -49,6 +49,16 @@ func tiStatus(n pgtype.Int4) types.Status {
 	return 0
 }
 
+// --- pgtype.Bool helpers ---
+
+func pb(b bool) pgtype.Bool {
+	return pgtype.Bool{Bool: b, Valid: true}
+}
+
+func tb(b pgtype.Bool) bool {
+	return b.Valid && b.Bool
+}
+
 // --- pgtype.Timestamptz helpers ---
 
 func ptz(t *gowk.Time) pgtype.Timestamptz {

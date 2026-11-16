@@ -264,6 +264,32 @@ func (r *File) ListByDriverId(ctx context.Context, driverId uint64) ([]*model.Fi
 	return files, nil
 }
 
+func (r *File) CountByDriverId(ctx context.Context, driverId uint64) (int64, error) {
+	return q(gowk.DB(ctx)).CountFilesByDriverId(ctx, pi(int64(driverId)))
+}
+
+func (r *File) ListForMigration(ctx context.Context, driverId uint64) ([]*model.File, error) {
+	rows, err := q(gowk.DB(ctx)).ListFilesForMigration(ctx, pi(int64(driverId)))
+	if err != nil {
+		return nil, err
+	}
+	files := make([]*model.File, len(rows))
+	for i, row := range rows {
+		files[i] = &model.File{
+			Id:       uint64(row.ID),
+			Key:      ts(row.Key),
+			Ext:      ts(row.Ext),
+			Dir:      ts(row.Dir),
+			Path:     ts(row.Path),
+			Md5:      ts(row.Md5),
+			AppId:    uint64(ti(row.AppID)),
+			DriverId: uint64(ti(row.DriverID)),
+			Created:  ttz(row.Created),
+		}
+	}
+	return files, nil
+}
+
 func (r *File) UpdateStorage(ctx context.Context, fileId, driverId uint64, dir, path string) error {
 	return q(gowk.DB(ctx)).UpdateFileStorage(ctx, idb.UpdateFileStorageParams{
 		DriverID: pi(int64(driverId)),

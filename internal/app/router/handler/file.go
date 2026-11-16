@@ -54,11 +54,11 @@ func thumbWidth(v string) int {
 	}
 }
 
-// buildFileUrl 构造文件访问 URL，优先取 SERVER_DOMAIN 环境变量，否则用 pixwharf.example.com
+// buildFileUrl 构造文件访问 URL，域名取 SERVER_DOMAIN，未配置时回落 localhost
 func buildFileUrl(key string) string {
-	domain := os.Getenv("SERVER_DOMAIN")
+	domain := strings.TrimRight(os.Getenv("SERVER_DOMAIN"), "/")
 	if domain == "" {
-		domain = "https://pixwharf.example.com"
+		domain = "http://localhost:8080"
 	}
 	return fmt.Sprintf("%s/%s/1", domain, key)
 }
@@ -309,21 +309,6 @@ func (c *FileHandler) Update(ctx *gin.Context) {
 		return
 	}
 	gowk.Success(ctx, nil)
-}
-
-func (c *FileHandler) Migrate(ctx *gin.Context) {
-	var params dto.MigrateParams
-	if err := ctx.ShouldBindJSON(&params); err != nil {
-		ctx.Error(err)
-		return
-	}
-	var svc service.MigrationService
-	result, err := svc.Migrate(ctx, &params)
-	if err != nil {
-		ctx.Error(err)
-		return
-	}
-	gowk.Success(ctx, result)
 }
 
 func (c *FileHandler) AIRecognize(ctx *gin.Context) {
