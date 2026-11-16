@@ -112,8 +112,6 @@ networks:
 psql "$DATABASE_DSN" -f sql/schema.sql
 ```
 
-`sql/schema.sql` 是 sqlc 的输入，改了表结构要同步更新它，否则 `sqlc generate` 生成的代码会和线上不一致。
-
 ## 列表接口与缩略图
 
 `GET /api/file` 分页，返回 `{ list, total }`：
@@ -125,7 +123,7 @@ psql "$DATABASE_DSN" -f sql/schema.sql
 | `q` | 文件名模糊搜索（`ILIKE`） | 空 |
 | `tag` | 标签精确筛选（`tags @>`，jsonb） | 空 |
 
-列表只跑两条 SQL（count + 分页），不逐行查 `file_process`。改查询要 `sqlc generate`。
+列表只跑两条 SQL（count + 分页），不逐行查 `file_process`。
 
 缩略图：列表每项多一个 `thumbUrl`，形如 `{SERVER_DOMAIN}/{key}/1?w=400`。`GET /{key}/{tp}?w=200|400|800` 会在 302 到对象存储时附加缩放参数（OSS 用 `x-oss-process=image/resize,w_400/quality,q_85`，COS 用 `imageMogr2/thumbnail/400x`）。**不带 `w` 的外链仍是原图**，已发出去的链接语义不变；`w` 只放行固定三档，避免被拿去刷任意尺寸。local 驱动没有图片处理能力，自动降级成原图。
 
