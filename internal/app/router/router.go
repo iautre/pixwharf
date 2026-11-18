@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	auth "github.com/iautre/auth/pkg/embed"
+	"github.com/iautre/auth/pkg/authhttp"
 	"github.com/iautre/gowk"
 	"github.com/iautre/pixwharf/internal/app/mcpserver"
 	"github.com/iautre/pixwharf/internal/app/middleware"
@@ -51,13 +51,17 @@ func Routers() *gin.Engine {
 		migrationHandler handler.MigrationHandler
 	)
 
-	// auth 路由挂载 + 中间件 + 登录入口（远程 gRPC，需 AUTH_GRPC_ADDR）
-	mw := auth.Setup(router, "/api/auth")
+	// auth 以包的形式嵌在同一进程，跟业务共用 PostgreSQL 和 Redis，启动时自动建 auth_* 表。
+	// Federated 打开第三方 OIDC 登录入口（/federated/*），provider 由管理员在后台配。
+	m := authhttp.Setup(router, authhttp.SetupOptions{
+		APIPrefix: "/api/auth",
+		Federated: true,
+	})
 
 	// MCP（Streamable HTTP）挂到主服务，复用同一端口。
-	// tool 直连 internal/app/service，鉴权与受保护 HTTP 接口一致（mw.Login + mw.UserAuth，
-	// 后者把 *User 写入 context 供 service 做用户隔离）。
-	gowk.SetupMCP(router, "/mcp", mcpserver.NewProvider(), mw.Login, mw.UserAuth)
+	// tool 直连 internal/app/service，鉴权与受保护 HTTP 接口一致（CheckLogin + UserAuth，
+	// 后者把 *authctx.User 写入 context 供 service 做用户隔离）。
+	gowk.SetupMCP(router, "/mcp", mcpserver.NewProvider(), m.CheckLogin, m.UserAuth)
 
 	// 文件访问（无需鉴权）
 	router.GET("/:name/:tp", middleware.PreviewMiddleware(), fileHandler.Redirect)
@@ -79,7 +83,7 @@ func Routers() *gin.Engine {
 	)
 
 	// 需要鉴权的管理 API
-	api := router.Group("/api", mw.Login, mw.UserAuth)
+	api := router.Group("/api", m.CheckLogin, m.UserAuth)
 	api.GET("/file", fileHandler.List)
 	api.GET("/file/:name", fileHandler.Info)
 	api.PUT("/file/:name", fileHandler.Update)

@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	auth "github.com/iautre/auth/pkg/embed"
+	"github.com/iautre/auth/pkg/authctx"
 	"github.com/iautre/pixwharf/internal/pkg/constant"
 	"github.com/iautre/pixwharf/internal/pkg/dto"
 	"github.com/iautre/pixwharf/internal/pkg/model"
@@ -13,7 +13,7 @@ import (
 type AppService struct{}
 
 func (a *AppService) List(ctx context.Context) ([]*model.App, error) {
-	user := ctx.Value(auth.ContextUserKey).(*auth.User)
+	user := ctx.Value(authctx.ContextUserKey).(*authctx.User)
 	apps, err := repository.NewAppRepository().GetByUserId(ctx, uint64(user.Id))
 	if err != nil {
 		return nil, err
@@ -25,7 +25,7 @@ func (a *AppService) List(ctx context.Context) ([]*model.App, error) {
 }
 
 func (a *AppService) CreateApp(ctx context.Context, params *dto.AddAppParams) (*model.App, error) {
-	user := ctx.Value(auth.ContextUserKey).(*auth.User)
+	user := ctx.Value(authctx.ContextUserKey).(*authctx.User)
 	app := model.NewApp(uint64(user.Id), params.DriverId, params.Name, params.Dir, params.Description, false)
 	err := repository.NewAppRepository().Save(ctx, app)
 	app.Main = app.Name == constant.DEFAULT_APP_NAME

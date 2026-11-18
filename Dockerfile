@@ -9,7 +9,7 @@
 # 基础镜像固定到具体 alpine 版本（3.24 是当前稳定分支），
 # 避免 1.27-alpine / 26-alpine 这类浮标签跟着上游漂版本。
 ARG NODE_IMAGE=node:26-alpine3.24
-ARG GO_IMAGE=golang:1.27.3-alpine3.24
+ARG GO_IMAGE=golang:1.27.4-alpine3.24
 
 # ── 前端 ──────────────────────────────────────────────────────────────────────
 # 用构建机自己的架构跑 node，不走 qemu：--platform linux/amd64 下若按目标架构跑，
@@ -17,7 +17,7 @@ ARG GO_IMAGE=golang:1.27.3-alpine3.24
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS front-builder
 
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-ARG PNPM_VERSION=12.16.1
+ARG PNPM_VERSION=12.21.0
 
 WORKDIR /app/front
 

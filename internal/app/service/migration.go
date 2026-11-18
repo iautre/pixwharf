@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	auth "github.com/iautre/auth/pkg/embed"
+	"github.com/iautre/auth/pkg/authctx"
 	"github.com/iautre/pixwharf/internal/pkg/constant"
 	"github.com/iautre/pixwharf/internal/pkg/dto"
 	"github.com/iautre/pixwharf/internal/pkg/filesystem"
@@ -539,7 +539,7 @@ func migrationApp(ctx context.Context, repo repository.AppRepository, cache map[
 
 // migrationUserId 取当前登录用户 id
 func migrationUserId(ctx context.Context) (uint64, error) {
-	user, ok := ctx.Value(auth.ContextUserKey).(*auth.User)
+	user, ok := ctx.Value(authctx.ContextUserKey).(*authctx.User)
 	if !ok || user == nil {
 		return 0, errors.New("未登录")
 	}

@@ -34,7 +34,11 @@
 - `/mcp` 暴露只读工具：应用列表、驱动列表、文件列表、文件详情，可直接挂到支持 MCP 的客户端
 
 **认证**
-- 基于 [iautre/auth](https://github.com/iautre/auth)，支持原生 user 表、本地挂载、远程 gRPC 三种模式
+- 基于 [iautre/auth](https://github.com/iautre/auth)，以包的形式嵌在同一进程里，跟 Pixwharf 共用同一个 PostgreSQL 和 Redis，启动时自动建 `auth_*` 表（迁移用 1000001+ 保留段，不跟业务表冲突）
+- 账号 + 验证码登录，验证码注册（手机号/邮箱），也支持 Passkey 与 TOTP
+- 可接第三方 OIDC 登录：Google、GitLab、Keycloak 等，provider 用管理员接口配
+- 系统里还没有管理员时，第一个注册的账号自动成为管理员
+- 不需要单独部署 auth 服务，也没有 gRPC 依赖
 
 ## 准备
 
@@ -77,7 +81,7 @@ docker run -d -p 8080:80 \
 - `HTTP_SERVER_ADDR`：镜像和 compose 里固定 `:80`，改了端口映射就对不上；只有裸跑二进制时才用它（默认 `:3030`）。
 - `HOST_PORT`：只给 compose 用，控制宿主机端口，默认 `8080`。
 
-留空的变量（`AI_API_KEY`、`AUTH_GRPC_ADDR` 等）注入空字符串，程序内部按“未设置”处理，回落默认值。
+留空的变量（`AI_API_KEY`、`BASE_URL` 等）注入空字符串，程序内部按“未设置”处理，回落默认值。
 
 反向代理接入：注释掉 `compose.yaml` 里的 `ports`，改用它末尾那段 `docker_net` 外部网络，容器不占宿主端口。`SERVER_DOMAIN` 决定新生成的图片外链用哪个域名，改完要重启容器。
 
@@ -112,6 +116,20 @@ compose 有两个坑：
 | `POST` | `/api/migration/:id/cancel` | 取消任务 |
 
 MCP 挂在 `/mcp`（Streamable HTTP），工具都是只读，鉴权与上面的管理接口一致。
+
+认证接口由 auth 一并挂进来：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/auth/login` | 账号 + 验证码登录，返回 token |
+| `POST` | `/api/auth/verification/send` | 发送验证码 |
+| `POST` | `/api/auth/register/code` | 验证码注册（注册即登录） |
+| `GET` | `/api/auth/user/info` | 当前用户信息 |
+| `POST` | `/api/auth/logout` | 注销 |
+| `GET` | `/federated/providers` | 已启用的第三方登录方式 |
+| `GET` | `/federated/:provider/login` | 发起第三方 OIDC 登录 |
+
+其余账号相关接口（资料修改、Passkey、TOTP、第三方身份绑定、provider 管理）都在 `/api/auth` 下，路径以 auth 的文档为准。
 
 ## 升级与部署
 

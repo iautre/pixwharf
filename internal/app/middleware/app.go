@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	auth "github.com/iautre/auth/pkg/embed"
+	"github.com/iautre/auth/pkg/authctx"
 	"github.com/iautre/pixwharf/internal/app/service"
 	"github.com/iautre/pixwharf/internal/pkg/constant"
 )
@@ -43,7 +43,7 @@ func CheckAppMiddleware() gin.HandlerFunc {
 // 校验登陆用户应用（管理端，支持 appId 参数选择应用，默认取默认应用）
 func CheckUserAppMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		user := auth.ContextUser(ctx)
+		user := authctx.ContextUser(ctx)
 		if user == nil {
 			ctx.Abort()
 			return

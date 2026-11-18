@@ -1,6 +1,6 @@
 # 部署说明
 
-配置**只用环境变量**，没有配置文件。PostgreSQL、Redis、auth gRPC 都需要事先准备好。
+配置**只用环境变量**，没有配置文件。PostgreSQL、Redis 都需要事先准备好；认证模块跟主程序在同一个进程里，不再需要额外的 auth 服务。
 
 ## 运行形态
 
@@ -45,7 +45,7 @@ make stop                # 停掉容器
 | `REDIS_ADDR` | Redis 地址 |
 | `HTTP_SERVER_ADDR` | 容器内监听地址，默认 `:80` |
 | `SERVER_DOMAIN` | 外链域名 |
-| `AUTH_GRPC_ADDR` | 远程 auth gRPC 地址 |
+| `BASE_URL` | 对外访问地址，给 auth 的浏览器会话 cookie 用；不填默认 `http://localhost:3030` |
 | `NETWORK` | Docker 网络，默认 `docker_net` |
 | `EXTRA_ALIAS` | 额外容器别名，默认空 |
 

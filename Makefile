@@ -3,7 +3,7 @@ IMAGE             := pixwharf
 # 就算在父目录里用 `make -f pixwharf/Makefile` 调用，
 # 也不会把整个父目录当上下文打包。
 ROOT              := $(dir $(realpath $(firstword $(MAKEFILE_LIST))))
-GO_IMAGE          ?= docker.m.daocloud.io/library/golang:1.27.3-alpine3.24
+GO_IMAGE          ?= docker.m.daocloud.io/library/golang:1.27.4-alpine3.24
 NODE_IMAGE        ?= docker.m.daocloud.io/library/node:26-alpine3.24
 SERVER            ?= $(DEPLOY_HOST)
 PORT              ?= 80
@@ -13,7 +13,8 @@ SERVER_DOMAIN     ?= http://localhost:8080
 NETWORK           ?= docker_net
 # 额外容器别名，留空即可；只有反代/旧容器名需要兼容时才填
 EXTRA_ALIAS       ?=
-AUTH_GRPC_ADDR    ?= auth:50051
+# 对外访问地址，auth 用它决定会话 cookie 是否带 Secure；留空回落 http://localhost:3030
+BASE_URL          ?=
 
 # 部署密钥从 gitignore 的 .env 读取（DATABASE_DSN 等）
 -include .env
@@ -45,7 +46,7 @@ restart: check-env check-server
 			-e DATABASE_DSN="$(DATABASE_DSN)" \
 			-e REDIS_ADDR="$(REDIS_ADDR)" \
 			-e SERVER_DOMAIN="$(SERVER_DOMAIN)" \
-			-e AUTH_GRPC_ADDR="$(AUTH_GRPC_ADDR)" \
+			-e BASE_URL="$(BASE_URL)" \
 			$(IMAGE):latest \
 	'
 	@echo ">>> 容器已启动，查看日志:"

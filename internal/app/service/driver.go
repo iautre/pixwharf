@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	auth "github.com/iautre/auth/pkg/embed"
+	"github.com/iautre/auth/pkg/authctx"
 	"github.com/iautre/pixwharf/internal/pkg/constant"
 	"github.com/iautre/pixwharf/internal/pkg/dto"
 	"github.com/iautre/pixwharf/internal/pkg/model"
@@ -13,7 +13,7 @@ import (
 type DriverService struct{}
 
 func (s *DriverService) List(ctx context.Context) ([]*model.Driver, error) {
-	user := ctx.Value(auth.ContextUserKey).(*auth.User)
+	user := ctx.Value(authctx.ContextUserKey).(*authctx.User)
 	repo := repository.NewDriverRepository()
 	drivers, err := repo.GetByUserId(ctx, uint64(user.Id))
 	if err != nil {
@@ -34,7 +34,7 @@ func (s *DriverService) List(ctx context.Context) ([]*model.Driver, error) {
 }
 
 func (s *DriverService) CreateDriver(ctx context.Context, params *dto.AddDriverParams) (*model.Driver, error) {
-	user := ctx.Value(auth.ContextUserKey).(*auth.User)
+	user := ctx.Value(authctx.ContextUserKey).(*authctx.User)
 	driver := &model.Driver{
 		UserId:      uint64(user.Id),
 		Provider:    params.Provider,
