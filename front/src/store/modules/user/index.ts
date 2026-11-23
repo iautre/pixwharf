@@ -1,8 +1,6 @@
 import { defineStore } from 'pinia'
-import { login } from '@/api/user'
 import { getProfile } from '@/api/account'
 import { GROUP_ADMIN } from '@/types/account'
-import type { LoginParams } from '@/types/user'
 import { TOKEN_KEY } from '@/common/constant'
 
 interface UserState {
@@ -25,16 +23,6 @@ export const useUserStore = defineStore('user', {
     isAdmin: (state) => state.group === GROUP_ADMIN,
   },
   actions: {
-    async login(params: LoginParams) {
-      const res = await login(params)
-      const { token, nickname, userId } = (res as any).data ?? res
-      this.token = token
-      this.nickname = nickname
-      this.userId = userId
-      localStorage.setItem(TOKEN_KEY, token)
-      // 角色决定侧栏是否显示管理项，登录后补一次
-      await this.fetchProfile()
-    },
     /** 拉当前用户资料；失败不抛出，只影响管理入口是否显示 */
     async fetchProfile() {
       if (!this.token) return
