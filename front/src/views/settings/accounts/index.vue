@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-[860px] space-y-6 px-8 py-9 md:px-10">
+  <div class="w-full space-y-6 px-8 py-9 md:px-10">
     <div class="flex items-end justify-between gap-6">
       <div>
         <p class="label-mono text-muted">settings</p>

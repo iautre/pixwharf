@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-[820px] space-y-6 px-8 py-9 md:px-10">
+  <div class="w-full space-y-6 px-8 py-9 md:px-10">
     <div>
       <p class="label-mono text-muted">settings</p>
       <h1 class="mt-3 text-[22px] font-medium tracking-[-0.025em] text-ink">API 接口</h1>
