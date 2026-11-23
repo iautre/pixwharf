@@ -2,10 +2,18 @@ import axios from 'axios'
 import type { LoginInfo } from '@/types/user'
 
 /**
- * 手机号/邮箱 + 动态验证码登录（auth 的「动态验证码」页同款）。
- * 账号不存在且后台开启自动注册时会顺带建号。
+ * 动态验证码（TOTP）登录：账号 + authenticator 应用算出的 6 位码。
+ * auth 的 /login 走的就是 OTP 校验，不依赖邮件通道。
  */
-export function codeLogin(target: string, code: string) {
+export function loginWithOTP(account: string, code: string) {
+  return axios.post<LoginInfo>('/api/auth/login', { account, code })
+}
+
+/**
+ * 邮箱验证码登录：先调 sendVerificationCode 收码，再提交。
+ * 依赖 SMTP 配置，未配置时发码会报「尚未配置发送通道」。
+ */
+export function loginWithEmailCode(target: string, code: string) {
   return axios.post<LoginInfo>('/api/auth/login/code', { target, code })
 }
 
@@ -19,7 +27,7 @@ export function sendVerificationCode(target: string, purpose = 'login') {
   return axios.post('/api/auth/verification/send', { target, purpose })
 }
 
-/** 第三方登录按钮列表（无配置时返回空数组） */
+/** 第三方登录按钮列表（无配置时后端返回空，调用方按空数组处理） */
 export function getFederatedProviders() {
   return axios.get<Array<{ name: string; label: string }>>('/api/auth/federated/providers')
 }

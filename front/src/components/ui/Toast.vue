@@ -1,14 +1,14 @@
 <template>
   <Teleport to="body">
-    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 pointer-events-none">
+    <div class="pointer-events-none fixed inset-x-0 bottom-6 z-[120] flex flex-col items-center gap-2 px-4">
       <TransitionGroup name="toast">
         <div
           v-for="t in toasts"
           :key="t.id"
-          class="flex items-center gap-2.5 bg-ink pl-3 pr-4 py-2.5 pointer-events-auto"
+          class="pointer-events-auto flex max-w-[min(92vw,420px)] items-start gap-2.5 bg-ink px-3 py-2.5"
         >
-          <span class="w-[2px] h-3.5 shrink-0" :class="barClass(t.type)" />
-          <span class="text-[12px] tracking-[0.01em] text-paper/90">{{ t.message }}</span>
+          <span class="mt-[3px] h-3.5 w-[2px] shrink-0" :class="barClass(t.type)" />
+          <span class="break-words text-[12px] leading-relaxed tracking-[0.01em] text-paper/90">{{ t.message }}</span>
         </div>
       </TransitionGroup>
     </div>
@@ -33,11 +33,10 @@ function barClass(type: ToastType) {
 <style scoped>
 .toast-enter-active,
 .toast-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 .toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(6px);
 }
 </style>

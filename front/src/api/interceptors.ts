@@ -6,6 +6,32 @@ import { requireLogin } from '@/composables/useLoginModal'
 
 axios.defaults.baseURL = ''
 
+/** 给 reject 出来的 error 挂一个可读文案，调用方无需再自己解析响应结构 */
+export interface FriendlyError extends Error {
+  friendlyMessage: string
+  status?: number
+}
+
+/**
+ * 从 gowk 的响应体里取错误文案。
+ * 后端统一是 {success, code, message, data}，历史字段 error/msg 一并兜住。
+ */
+function pickMessage(payload: any, fallback: string): string {
+  if (!payload || typeof payload !== 'object') return fallback
+  return payload.message || payload.error || payload.msg || fallback
+}
+
+function friendly(error: any, fallback: string): FriendlyError {
+  const status = error?.response?.status
+  const payload = error?.response?.data
+  const msg = pickMessage(payload, '')
+  const err = error instanceof Error ? error : new Error(msg || fallback)
+  const result = err as FriendlyError
+  result.friendlyMessage = msg || (error?.code === 'ERR_NETWORK' ? '网络异常，无法连接服务' : fallback)
+  result.status = status
+  return result
+}
+
 axios.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem(TOKEN_KEY)
@@ -27,19 +53,19 @@ axios.interceptors.response.use(
     if (config.responseType === 'blob' && status === 200) return response
     const res = data
     if (res.code !== 0) {
-      const msg = res.error || res.msg || '请求出错'
+      const msg = pickMessage(res, '请求出错')
       toast.error(msg)
-      return Promise.reject(new Error(msg))
+      const err = friendly({ response: { data: res, status } }, msg)
+      return Promise.reject(err)
     }
     return res
   },
   async (error) => {
-    if (error?.response?.status === 401) {
-      // 登录接口本身 401 不重试，直接报错
-      if (error.config?.url?.includes('/api/auth/login')) {
-        return Promise.reject(error)
-      }
+    const url: string = error?.config?.url ?? ''
+    // 登录/验证码接口的失败由调用方就地展示，不弹 toast、不触发重新登录
+    const isAuthPath = url.includes('/api/auth/login') || url.includes('/api/auth/verification')
 
+    if (error?.response?.status === 401 && !isAuthPath) {
       // 只弹一次弹层，多个并发 401 共用同一个 promise
       if (!isLoggingIn) {
         isLoggingIn = true
@@ -56,12 +82,12 @@ axios.interceptors.response.use(
         config.headers['Authorization'] = `Bearer ${newToken}`
         return axios(config)
       } catch {
-        return Promise.reject(error)
+        return Promise.reject(friendly(error, '请求失败'))
       }
     }
 
-    const msg = error?.response?.data?.error || error.message || '请求错误'
-    toast.error(msg)
-    return Promise.reject(error)
+    const err = friendly(error, isAuthPath ? '操作失败，请重试' : '请求错误')
+    if (!isAuthPath) toast.error(err.friendlyMessage)
+    return Promise.reject(err)
   }
 )
