@@ -64,6 +64,18 @@ const router = createRouter({
               component: () => import('@/views/settings/api/index.vue'),
               meta: { title: 'API 接口', requiresAuth: true },
             },
+            {
+              path: 'accounts',
+              name: 'settings-accounts',
+              component: () => import('@/views/settings/accounts/index.vue'),
+              meta: { title: '账号管理', requiresAuth: true },
+            },
+            {
+              path: 'providers',
+              name: 'settings-providers',
+              component: () => import('@/views/settings/providers/index.vue'),
+              meta: { title: '第三方登录', requiresAuth: true },
+            },
           ],
         },
       ],

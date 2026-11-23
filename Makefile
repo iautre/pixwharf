@@ -13,8 +13,11 @@ SERVER_DOMAIN     ?= http://localhost:8080
 NETWORK           ?= docker_net
 # 额外容器别名，留空即可；只有反代/旧容器名需要兼容时才填
 EXTRA_ALIAS       ?=
-# 对外访问地址，auth 用它决定会话 cookie 是否带 Secure；留空回落 http://localhost:3030
+# 对外访问地址，auth 用它决定会话 cookie 是否带 Secure、OIDC issuer 与浏览器同源白名单
 BASE_URL          ?=
+# 敏感列加密主密钥（base64 或 hex 编码的 32 字节）。
+# BASE_URL 为 https 时必填，缺失会导致第三方密钥、OAuth2 secret、OIDC 私钥无法落库。
+AUTH_ENCRYPTION_KEY ?=
 
 # 部署密钥从 gitignore 的 .env 读取（DATABASE_DSN 等）
 -include .env
@@ -47,6 +50,7 @@ restart: check-env check-server
 			-e REDIS_ADDR="$(REDIS_ADDR)" \
 			-e SERVER_DOMAIN="$(SERVER_DOMAIN)" \
 			-e BASE_URL="$(BASE_URL)" \
+			$(if $(AUTH_ENCRYPTION_KEY),-e AUTH_ENCRYPTION_KEY="$(AUTH_ENCRYPTION_KEY)") \
 			$(IMAGE):latest \
 	'
 	@echo ">>> 容器已启动，查看日志:"

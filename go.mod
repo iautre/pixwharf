@@ -8,7 +8,7 @@ require (
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.9
 	github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible
 	github.com/gin-gonic/gin v1.12.0
-	github.com/iautre/auth v0.0.0-20261117112451-78aaedd9d3f5
+	github.com/iautre/auth v0.0.0-20261120054702-116a698d5752
 	github.com/iautre/gowk v0.0.0-20261117081657-2145645198e7
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0

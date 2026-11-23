@@ -70,9 +70,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowUp, Images, HardDrive, Layers, Code2, LogOut } from '@lucide/vue'
+import { ArrowUp, Images, HardDrive, Layers, Code2, LogOut, Users, KeyRound } from '@lucide/vue'
 import { useUserStore } from '@/store/modules/user'
 
 const router = useRouter()
@@ -80,11 +80,23 @@ const userStore = useUserStore()
 
 const mainNav = [{ to: '/console/files', icon: Images, label: '图库' }]
 
-const settingsNav = [
+// 管理员才显示：接口本身是 AdminMiddleware，非管理员进来只会 403
+const settingsNav = computed(() => [
   { to: '/console/settings/drivers', icon: HardDrive, label: '存储驱动' },
   { to: '/console/settings/apps', icon: Layers, label: '应用管理' },
   { to: '/console/settings/api', icon: Code2, label: 'API 接口' },
-]
+  ...(userStore.isAdmin
+    ? [
+        { to: '/console/settings/accounts', icon: Users, label: '账号管理' },
+        { to: '/console/settings/providers', icon: KeyRound, label: '第三方登录' },
+      ]
+    : []),
+])
+
+onMounted(() => {
+  // 刷新页面后 store 里没有 group，补一次，决定管理项是否出现
+  if (!userStore.group) userStore.fetchProfile()
+})
 
 const userInitial = computed(() => (userStore.nickname || '·').slice(0, 1).toUpperCase())
 

@@ -45,7 +45,8 @@ make stop                # 停掉容器
 | `REDIS_ADDR` | Redis 地址 |
 | `HTTP_SERVER_ADDR` | 容器内监听地址，默认 `:80` |
 | `SERVER_DOMAIN` | 外链域名 |
-| `BASE_URL` | 对外访问地址，给 auth 的浏览器会话 cookie 用；不填默认 `http://localhost:3030` |
+| `BASE_URL` | 对外访问地址。auth 用它决定会话 cookie 是否带 Secure、OIDC issuer 和浏览器同源白名单。**走 https 时必须填**，否则后台保存类操作会被同源校验拦成 403 |
+| `AUTH_ENCRYPTION_KEY` | 敏感列加密密钥，base64 或 hex 编码的 32 字节（`openssl rand -base64 32`）。**`BASE_URL` 为 https 时必填**，否则第三方登录密钥、OAuth2 secret 无法写入。启用后不可更换，否则已加密数据解不开 |
 | `NETWORK` | Docker 网络，默认 `docker_net` |
 | `EXTRA_ALIAS` | 额外容器别名，默认空 |
 

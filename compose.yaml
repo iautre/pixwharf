@@ -21,6 +21,7 @@ services:
       REDIS_DB: ${REDIS_DB:-0}
       SERVER_DOMAIN: ${SERVER_DOMAIN:-http://localhost:8080}
       BASE_URL: ${BASE_URL:-}
+      AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:-}
       AUTH_AUTO_REGISTER: ${AUTH_AUTO_REGISTER:-}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_API_BASE: ${AI_API_BASE:-}
