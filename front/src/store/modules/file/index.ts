@@ -196,9 +196,12 @@ export const useFileStore = defineStore('file', {
     async uploadToOSS(file: File, report: (p: number) => void): Promise<FileInfo> {
       // 并行提取 EXIF 和上传文件
       const filePath = uploadPath(this.stsToken?.dir ?? '', file.name)
+      // 必须用 multipartUpload：ali-oss 的 put() 内部一次性发整个 body，
+      // 不支持 progress 选项（传了也被忽略），进度会永远停在 0%。
+      // multipartUpload 对小于 100KB 的文件会自动降级为 put，并回调一次 1。
       const [, exifData] = await Promise.all([
-        // ali-oss 的 progress 选项运行时有，类型定义里缺
-        this.ossClient!.put(filePath, file, {
+        this.ossClient!.multipartUpload(filePath, file, {
+          partSize: 1024 * 1024, // 1MB 分片，兼顾进度粒度与小文件
           progress: (p: number) => report(Math.min(90, Math.round(p * 90))),
         } as any),
         extractExif(file),
@@ -211,14 +214,17 @@ export const useFileStore = defineStore('file', {
       const t = this.stsToken!
       const filePath = uploadPath(t.dir ?? '', file.name)
       const exifPromise = extractExif(file)
+      // sliceUploadFile 才带 onProgress；putObject 是整块发，没有中间进度。
       await new Promise<void>((resolve, reject) => {
-        this.cosClient!.putObject({
+        this.cosClient!.sliceUploadFile({
           Bucket: t.bucket,
           Region: t.region,
           Key: filePath,
           Body: file,
+          SliceSize: 1024 * 1024,
           onProgress: (progressData: any) => {
-            report(Math.min(90, Math.round((progressData.percent || 0) * 90)))
+            const p = Number(progressData?.percent) || 0
+            report(Math.min(90, Math.round(p * 90)))
           },
         }, (err: Error | null) => {
           if (err) reject(err)

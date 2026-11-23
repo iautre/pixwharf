@@ -274,7 +274,14 @@ async function runUpload(item: UploadItem) {
     }
   } catch (e: any) {
     item.status = 'error'
-    item.error = e?.response?.data?.msg || e?.response?.data?.error || e?.message || '上传失败'
+    // gowk 的错误文案在 message 字段，error/msg 只是历史兜底
+    item.error =
+      e?.friendlyMessage ||
+      e?.response?.data?.message ||
+      e?.response?.data?.error ||
+      e?.response?.data?.msg ||
+      e?.message ||
+      '上传失败'
   }
 }
 

@@ -128,6 +128,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Globe, KeyRound, Loader2, Mail, Phone } from '@lucide/vue'
 import {
+  federatedLoginUrl,
   getFederatedProviders,
   loginWithEmailCode,
   loginWithOTP,
@@ -263,8 +264,7 @@ async function handleSubmit() {
 }
 
 function loginWithProvider(name: string) {
-  const url = `/api/auth/federated/${encodeURIComponent(name)}/login`
-  window.location.href = url
+  window.location.href = federatedLoginUrl(name)
 }
 </script>
 

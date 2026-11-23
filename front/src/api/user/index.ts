@@ -27,13 +27,17 @@ export function sendVerificationCode(target: string, purpose = 'login') {
   return axios.post('/api/auth/verification/send', { target, purpose })
 }
 
-/** 第三方登录按钮列表（无配置时后端返回空，调用方按空数组处理） */
+/**
+ * 第三方登录按钮列表（无配置时后端返回空，调用方按空数组处理）。
+ * 注意：auth 的 federated 路由挂在根路径，不带 /api/auth 前缀
+ * （回调地址要跟 provider 后台登记的一致，不能跟着 API 前缀走）。
+ */
 export function getFederatedProviders() {
-  return axios.get<Array<{ name: string; label: string }>>('/api/auth/federated/providers')
+  return axios.get<Array<{ name: string; label: string }>>('/federated/providers')
 }
 
 /** 跳转第三方 OIDC 登录 */
 export function federatedLoginUrl(name: string, returnTo = '') {
-  const base = `/api/auth/federated/${encodeURIComponent(name)}/login`
+  const base = `/federated/${encodeURIComponent(name)}/login`
   return returnTo ? `${base}?return_to=${encodeURIComponent(returnTo)}` : base
 }
