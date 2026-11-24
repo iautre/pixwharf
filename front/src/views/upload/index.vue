@@ -159,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ArrowUp, FileIcon, X } from '@lucide/vue'
 import { useFileStore } from '@/store/modules/file'
 import { useUserStore } from '@/store/modules/user'
@@ -220,7 +220,11 @@ async function addFiles(files: File[]) {
 
   const soloCopy = files.length === 1
   for (const file of files) {
-    const item: UploadItem = {
+    // 必须是 reactive：items 是 ref 数组，push 普通对象后模板读到的是
+    // Vue 自动包的 proxy，而 pending/runtime 里持有的是原始对象。
+    // 用原始引用改 percent/status 不会触发渲染，进度会一直停在 0%。
+    // 直接 reactive 后两者指向同一个代理对象，改动才看得见。
+    const item = reactive<UploadItem>({
       id: ++seq,
       file,
       preview: isImage(file) ? URL.createObjectURL(file) : null,
@@ -229,7 +233,7 @@ async function addFiles(files: File[]) {
       percent: 0,
       status: 'waiting',
       soloCopy,
-    }
+    })
     items.value.push(item)
     pending.push(item)
   }
