@@ -13,8 +13,12 @@ services:
     restart: always
 
     environment:
-      # 必填
-      DATABASE_DSN: ${DATABASE_DSN}
+      # 数据库二选一：配 DATABASE_DSN 走 PostgreSQL；
+      # 或设 DATABASE_DRIVER=sqlite + SQLITE_PATH 走 SQLite（默认路径 ./data/sqlite.db）
+      DATABASE_DRIVER: ${DATABASE_DRIVER:-}
+      DATABASE_DSN: ${DATABASE_DSN:-}
+      SQLITE_PATH: ${SQLITE_PATH:-/data/sqlite.db}
+      SQLITE_READ_CONNS: ${SQLITE_READ_CONNS:-}
       REDIS_ADDR: ${REDIS_ADDR}
       # 选填，留空则用默认值
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/iautre/gowk"
 	idb "github.com/iautre/pixwharf/internal/db"
 	"github.com/iautre/pixwharf/internal/pkg/model"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -14,7 +13,7 @@ type App struct{}
 
 func (r *App) Save(ctx context.Context, m *model.App) error {
 	if m.Id == 0 {
-		row, err := q(gowk.DB(ctx)).InsertApp(ctx, idb.InsertAppParams{
+		row, err := q(ctx).InsertApp(ctx, idb.InsertAppParams{
 			UserID:      pi(int64(m.UserId)),
 			DriverID:    pi(int64(m.DriverId)),
 			Name:        pt(m.Name),
@@ -32,7 +31,7 @@ func (r *App) Save(ctx context.Context, m *model.App) error {
 		m.Id = uint64(row.ID)
 		return nil
 	}
-	_, err := q(gowk.DB(ctx)).UpdateApp(ctx, idb.UpdateAppParams{
+	_, err := q(ctx).UpdateApp(ctx, idb.UpdateAppParams{
 		UserID:      pi(int64(m.UserId)),
 		DriverID:    pi(int64(m.DriverId)),
 		Name:        pt(m.Name),
@@ -48,7 +47,7 @@ func (r *App) Save(ctx context.Context, m *model.App) error {
 }
 
 func (r *App) GetByKey(ctx context.Context, key string) (*model.App, error) {
-	row, err := q(gowk.DB(ctx)).GetAppByKey(ctx, pt(key))
+	row, err := q(ctx).GetAppByKey(ctx, pt(key))
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +55,7 @@ func (r *App) GetByKey(ctx context.Context, key string) (*model.App, error) {
 }
 
 func (r *App) GetByUserId(ctx context.Context, userId uint64) ([]*model.App, error) {
-	rows, err := q(gowk.DB(ctx)).GetAppsByUserId(ctx, pi(int64(userId)))
+	rows, err := q(ctx).GetAppsByUserId(ctx, pi(int64(userId)))
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +67,7 @@ func (r *App) GetByUserId(ctx context.Context, userId uint64) ([]*model.App, err
 }
 
 func (r *App) GetById(ctx context.Context, id uint64) (*model.App, error) {
-	row, err := q(gowk.DB(ctx)).GetAppById(ctx, int32(id))
+	row, err := q(ctx).GetAppById(ctx, int32(id))
 	if err != nil {
 		return nil, err
 	}
@@ -76,11 +75,11 @@ func (r *App) GetById(ctx context.Context, id uint64) (*model.App, error) {
 }
 
 func (r *App) Delete(ctx context.Context, id uint64) error {
-	return q(gowk.DB(ctx)).DeleteApp(ctx, int32(id))
+	return q(ctx).DeleteApp(ctx, int32(id))
 }
 
 func (r *App) GetUserDefault(ctx context.Context, userId uint64) (*model.App, error) {
-	row, err := q(gowk.DB(ctx)).GetUserDefaultApp(ctx, idb.GetUserDefaultAppParams{
+	row, err := q(ctx).GetUserDefaultApp(ctx, idb.GetUserDefaultAppParams{
 		UserID: pi(int64(userId)),
 		Name:   pt("default"),
 	})

@@ -1,15 +1,17 @@
 package db
 
 import (
+	"context"
+
 	"github.com/iautre/gowk"
-	idb "github.com/iautre/pixwharf/internal/db"
 	"github.com/iautre/pixwharf/internal/pkg/types"
+	"github.com/iautre/pixwharf/internal/store"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// q 包装 DBTX 为 *idb.Queries
-func q(dbtx idb.DBTX) *idb.Queries {
-	return idb.New(dbtx)
+// q 按当前驱动（PostgreSQL / SQLite）返回统一查询入口。
+func q(ctx context.Context) *store.Queries {
+	return store.From(ctx)
 }
 
 // --- pgtype.Text helpers ---

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/iautre/gowk"
 	idb "github.com/iautre/pixwharf/internal/db"
 	"github.com/iautre/pixwharf/internal/pkg/model"
 )
@@ -12,7 +11,7 @@ import (
 type MigrationTask struct{}
 
 func (r *MigrationTask) Create(ctx context.Context, m *model.MigrationTask) error {
-	row, err := q(gowk.DB(ctx)).CreateMigrationTask(ctx, idb.CreateMigrationTaskParams{
+	row, err := q(ctx).CreateMigrationTask(ctx, idb.CreateMigrationTaskParams{
 		UserID:         pi(int64(m.UserId)),
 		SourceDriverID: pi(int64(m.SourceDriverId)),
 		TargetDriverID: pi(int64(m.TargetDriverId)),
@@ -31,7 +30,7 @@ func (r *MigrationTask) Create(ctx context.Context, m *model.MigrationTask) erro
 }
 
 func (r *MigrationTask) GetById(ctx context.Context, id uint64) (*model.MigrationTask, error) {
-	row, err := q(gowk.DB(ctx)).GetMigrationTask(ctx, int32(id))
+	row, err := q(ctx).GetMigrationTask(ctx, int32(id))
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +38,7 @@ func (r *MigrationTask) GetById(ctx context.Context, id uint64) (*model.Migratio
 }
 
 func (r *MigrationTask) ListByUserId(ctx context.Context, userId uint64, limit int) ([]*model.MigrationTask, error) {
-	rows, err := q(gowk.DB(ctx)).ListMigrationTasks(ctx, idb.ListMigrationTasksParams{
+	rows, err := q(ctx).ListMigrationTasks(ctx, idb.ListMigrationTasksParams{
 		UserID: pi(int64(userId)),
 		Limit:  int32(limit),
 	})
@@ -54,11 +53,11 @@ func (r *MigrationTask) ListByUserId(ctx context.Context, userId uint64, limit i
 }
 
 func (r *MigrationTask) CountActiveBySource(ctx context.Context, sourceDriverId uint64) (int64, error) {
-	return q(gowk.DB(ctx)).CountActiveTasksBySource(ctx, pi(int64(sourceDriverId)))
+	return q(ctx).CountActiveTasksBySource(ctx, pi(int64(sourceDriverId)))
 }
 
 func (r *MigrationTask) UpdateProgress(ctx context.Context, id uint64, done, skipped, failed, total int) error {
-	return q(gowk.DB(ctx)).UpdateMigrationTaskProgress(ctx, idb.UpdateMigrationTaskProgressParams{
+	return q(ctx).UpdateMigrationTaskProgress(ctx, idb.UpdateMigrationTaskProgressParams{
 		ID:      int32(id),
 		Done:    pi(int64(done)),
 		Skipped: pi(int64(skipped)),
@@ -68,14 +67,14 @@ func (r *MigrationTask) UpdateProgress(ctx context.Context, id uint64, done, ski
 }
 
 func (r *MigrationTask) UpdateMessage(ctx context.Context, id uint64, message string) error {
-	return q(gowk.DB(ctx)).UpdateMigrationTaskMessage(ctx, idb.UpdateMigrationTaskMessageParams{
+	return q(ctx).UpdateMigrationTaskMessage(ctx, idb.UpdateMigrationTaskMessageParams{
 		ID:      int32(id),
 		Message: pt(message),
 	})
 }
 
 func (r *MigrationTask) SetStatus(ctx context.Context, id uint64, status, message string) error {
-	return q(gowk.DB(ctx)).SetMigrationTaskStatus(ctx, idb.SetMigrationTaskStatusParams{
+	return q(ctx).SetMigrationTaskStatus(ctx, idb.SetMigrationTaskStatusParams{
 		ID:      int32(id),
 		Status:  pt(status),
 		Message: pt(message),
@@ -91,7 +90,7 @@ func (r *MigrationTask) Finish(ctx context.Context, m *model.MigrationTask) erro
 		}
 		failures = b
 	}
-	return q(gowk.DB(ctx)).FinishMigrationTask(ctx, idb.FinishMigrationTaskParams{
+	return q(ctx).FinishMigrationTask(ctx, idb.FinishMigrationTaskParams{
 		ID:       int32(m.Id),
 		Status:   pt(m.Status),
 		Done:     pi(int64(m.Done)),
@@ -104,7 +103,7 @@ func (r *MigrationTask) Finish(ctx context.Context, m *model.MigrationTask) erro
 }
 
 func (r *MigrationTask) MarkInterrupted(ctx context.Context) error {
-	return q(gowk.DB(ctx)).MarkInterruptedTasks(ctx)
+	return q(ctx).MarkInterruptedTasks(ctx)
 }
 
 func toModelMigrationTask(row idb.MigrationTask) *model.MigrationTask {

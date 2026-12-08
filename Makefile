@@ -18,11 +18,24 @@ BASE_URL          ?=
 # 敏感列加密主密钥（base64 或 hex 编码的 32 字节）。
 # BASE_URL 为 https 时必填，缺失会导致第三方密钥、OAuth2 secret、OIDC 私钥无法落库。
 AUTH_ENCRYPTION_KEY ?=
+# 数据库驱动：postgres（默认，配 DATABASE_DSN）或 sqlite（配 SQLITE_PATH）。
+# 两者都不填时 gowk 默认走 SQLite（./data/sqlite.db）。
+DATABASE_DRIVER    ?=
+SQLITE_PATH        ?= /data/sqlite.db
+SQLITE_READ_CONNS  ?=
 
 # 部署密钥从 gitignore 的 .env 读取（DATABASE_DSN 等）
 -include .env
 
-.PHONY: build deploy restart logs stop check-env check-server
+.PHONY: build deploy restart logs stop sqlc check-env check-server
+
+## 生成 SQL 代码（PostgreSQL + SQLite 两套）
+sqlc:
+	sqlc generate
+	sqlc generate -f sqlc.sqlite.yaml
+	@# sqlc 的 sqlite 引擎会多带一个未使用的 pgtype v4 导入，统一剔除
+	@sed -i.bak '/"github.com\/jackc\/pgtype"$$/d' internal/dbsqlite/*.go && rm -f internal/dbsqlite/*.bak
+	gofmt -w internal/dbsqlite/*.go
 
 ## 构建镜像（前端在镜像内用 node 构建）
 build:
@@ -47,6 +60,9 @@ restart: check-env check-server
 			--restart always \
 			-e HTTP_SERVER_ADDR="$(HTTP_SERVER_ADDR)" \
 			-e DATABASE_DSN="$(DATABASE_DSN)" \
+			$(if $(DATABASE_DRIVER),-e DATABASE_DRIVER="$(DATABASE_DRIVER)") \
+			-e SQLITE_PATH="$(SQLITE_PATH)" \
+			$(if $(SQLITE_READ_CONNS),-e SQLITE_READ_CONNS="$(SQLITE_READ_CONNS)") \
 			-e REDIS_ADDR="$(REDIS_ADDR)" \
 			-e SERVER_DOMAIN="$(SERVER_DOMAIN)" \
 			-e BASE_URL="$(BASE_URL)" \
@@ -57,8 +73,12 @@ restart: check-env check-server
 	$(MAKE) logs
 
 check-env:
-ifndef DATABASE_DSN
-	$(error DATABASE_DSN is required. Usage: make restart DATABASE_DSN='postgres://user:pass@host:5432/pixwharf?pool_max_conns=20')
+ifeq ($(strip $(DATABASE_DSN)),)
+ifeq ($(strip $(DATABASE_DRIVER)),sqlite)
+# SQLite 模式不需要 DSN，SQLITE_PATH 用默认值即可
+else
+	$(error 需要 DATABASE_DSN（PostgreSQL）或 DATABASE_DRIVER=sqlite + SQLITE_PATH。Usage: make restart DATABASE_DSN='postgres://...' 或 make restart DATABASE_DRIVER=sqlite SQLITE_PATH=/data/sqlite.db)
+endif
 endif
 
 check-server:

@@ -4,22 +4,21 @@ import (
 	"context"
 	"time"
 
-	"github.com/iautre/gowk"
 	idb "github.com/iautre/pixwharf/internal/db"
 	"github.com/iautre/pixwharf/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/store"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Driver struct{}
 
 func (r *Driver) Save(ctx context.Context, m *model.Driver) error {
-	tx, err := gowk.DB(ctx).Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
+	return store.WithTx(ctx, func(qtx *store.Queries) error {
+		return r.saveInTx(ctx, qtx, m)
+	})
+}
 
-	qtx := q(tx)
+func (r *Driver) saveInTx(ctx context.Context, qtx *store.Queries, m *model.Driver) error {
 	role := m.AssumeRole
 
 	// 保存 AssumeRole
@@ -93,11 +92,11 @@ func (r *Driver) Save(ctx context.Context, m *model.Driver) error {
 		}
 	}
 
-	return tx.Commit(ctx)
+	return nil
 }
 
 func (r *Driver) GetByKey(ctx context.Context, key string) (*model.Driver, error) {
-	row, err := q(gowk.DB(ctx)).GetDriverByKey(ctx, pt(key))
+	row, err := q(ctx).GetDriverByKey(ctx, pt(key))
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +104,7 @@ func (r *Driver) GetByKey(ctx context.Context, key string) (*model.Driver, error
 }
 
 func (r *Driver) GetById(ctx context.Context, id uint64) (*model.Driver, error) {
-	row, err := q(gowk.DB(ctx)).GetDriverById(ctx, int32(id))
+	row, err := q(ctx).GetDriverById(ctx, int32(id))
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +112,7 @@ func (r *Driver) GetById(ctx context.Context, id uint64) (*model.Driver, error) 
 }
 
 func (r *Driver) GetByUserId(ctx context.Context, userId uint64) ([]*model.Driver, error) {
-	rows, err := q(gowk.DB(ctx)).GetDriversByUserId(ctx, pi(int64(userId)))
+	rows, err := q(ctx).GetDriversByUserId(ctx, pi(int64(userId)))
 	if err != nil {
 		return nil, err
 	}
@@ -126,13 +125,13 @@ func (r *Driver) GetByUserId(ctx context.Context, userId uint64) ([]*model.Drive
 }
 
 func (r *Driver) Delete(ctx context.Context, id uint64) error {
-	return q(gowk.DB(ctx)).DeleteDriver(ctx, int32(id))
+	return q(ctx).DeleteDriver(ctx, int32(id))
 }
 
 // StatsByUserId 按驱动聚合当前用户的文件数与占用字节，返回 driverId -> 统计。
 // 没有文件的驱动不会出现在结果里，调用方按零值处理。
 func (r *Driver) StatsByUserId(ctx context.Context, userId uint64) (map[uint64]*model.DriverStat, error) {
-	rows, err := q(gowk.DB(ctx)).StatsDriversByUserId(ctx, pi(int64(userId)))
+	rows, err := q(ctx).StatsDriversByUserId(ctx, pi(int64(userId)))
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +154,7 @@ func (r *Driver) loadWithRole(ctx context.Context, d idb.Driver) (*model.Driver,
 		m.AssumeRole = &model.AssumeRole{}
 		return m, nil
 	}
-	role, err := q(gowk.DB(ctx)).GetAssumeRoleById(ctx, d.AssumeRoleID.Int32)
+	role, err := q(ctx).GetAssumeRoleById(ctx, d.AssumeRoleID.Int32)
 	if err != nil {
 		return nil, err
 	}

@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -15,7 +14,7 @@ import (
 	"github.com/iautre/pixwharf/internal/pkg/constant"
 	"github.com/iautre/pixwharf/internal/pkg/dto"
 	"github.com/iautre/pixwharf/internal/pkg/model"
-	"github.com/jackc/pgx/v5"
+	"github.com/iautre/pixwharf/internal/store"
 )
 
 type FileRes struct {
@@ -76,7 +75,7 @@ func (c *FileHandler) Redirect(ctx *gin.Context) {
 	// ?w=400 走对象存储的图片缩放，仅用于图库缩略图；不带 w 的外链仍是原图
 	fileUrl, isImg, localFile, err := svc.GetRedirectUrl(ctx, key, tp, thumbWidth(ctx.Query("w")))
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if store.IsNotFound(err) {
 			ctx.AbortWithStatus(http.StatusNotFound)
 			return
 		}

@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/iautre/gowk"
 	idb "github.com/iautre/pixwharf/internal/db"
 	"github.com/iautre/pixwharf/internal/pkg/model"
+	"github.com/iautre/pixwharf/internal/store"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -52,14 +52,12 @@ func unmarshalTags(b []byte) []string {
 type File struct{}
 
 func (r *File) Save(ctx context.Context, m *model.File) error {
-	tx, err := gowk.DB(ctx).Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
+	return store.WithTx(ctx, func(qtx *store.Queries) error {
+		return r.saveInTx(ctx, qtx, m)
+	})
+}
 
-	qtx := q(tx)
-
+func (r *File) saveInTx(ctx context.Context, qtx *store.Queries, m *model.File) error {
 	if m.Id == 0 {
 		row, err := qtx.InsertFile(ctx, idb.InsertFileParams{
 			Key:      pt(m.Key),
@@ -126,10 +124,10 @@ func (r *File) Save(ctx context.Context, m *model.File) error {
 		}
 	}
 
-	return tx.Commit(ctx)
+	return nil
 }
 
-func txSaveProcess(ctx context.Context, qtx *idb.Queries, p *model.Process) error {
+func txSaveProcess(ctx context.Context, qtx *store.Queries, p *model.Process) error {
 	if p.Id == 0 {
 		row, err := qtx.InsertProcess(ctx, idb.InsertProcessParams{
 			FileID:  pi(int64(p.FileId)),
@@ -159,7 +157,7 @@ func txSaveProcess(ctx context.Context, qtx *idb.Queries, p *model.Process) erro
 }
 
 func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
-	row, err := q(gowk.DB(ctx)).GetFileByKey(ctx, pt(key))
+	row, err := q(ctx).GetFileByKey(ctx, pt(key))
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +165,7 @@ func (r *File) GetByKey(ctx context.Context, key string) (*model.File, error) {
 }
 
 func (r *File) GetById(ctx context.Context, id uint64) (*model.File, error) {
-	row, err := q(gowk.DB(ctx)).GetFileById(ctx, int32(id))
+	row, err := q(ctx).GetFileById(ctx, int32(id))
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +173,7 @@ func (r *File) GetById(ctx context.Context, id uint64) (*model.File, error) {
 }
 
 func (r *File) All(ctx context.Context) ([]*model.File, error) {
-	rows, err := q(gowk.DB(ctx)).ListFiles(ctx)
+	rows, err := q(ctx).ListFiles(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +203,7 @@ func (r *File) Page(ctx context.Context, keyword, tag string, limit, offset int)
 		tagsFilter = b
 	}
 
-	queries := q(gowk.DB(ctx))
+	queries := q(ctx)
 	total, err := queries.CountFilesPage(ctx, idb.CountFilesPageParams{
 		NamePattern: pattern,
 		TagsFilter:  tagsFilter,
@@ -230,11 +228,11 @@ func (r *File) Page(ctx context.Context, keyword, tag string, limit, offset int)
 }
 
 func (r *File) Process(ctx context.Context, p *model.Process) error {
-	return txSaveProcess(ctx, q(gowk.DB(ctx)), p)
+	return txSaveProcess(ctx, q(ctx), p)
 }
 
 func (r *File) UpdateMeta(ctx context.Context, key string, remark string, tags []string) error {
-	return q(gowk.DB(ctx)).UpdateFileMeta(ctx, idb.UpdateFileMetaParams{
+	return q(ctx).UpdateFileMeta(ctx, idb.UpdateFileMetaParams{
 		Key:    pt(key),
 		Remark: pt(remark),
 		Tags:   marshalTags(tags),
@@ -242,14 +240,14 @@ func (r *File) UpdateMeta(ctx context.Context, key string, remark string, tags [
 }
 
 func (r *File) Delete(ctx context.Context, key string) error {
-	return q(gowk.DB(ctx)).SoftDeleteFile(ctx, idb.SoftDeleteFileParams{
+	return q(ctx).SoftDeleteFile(ctx, idb.SoftDeleteFileParams{
 		Deleted: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 		Key:     pt(key),
 	})
 }
 
 func (r *File) ListByDriverId(ctx context.Context, driverId uint64) ([]*model.File, error) {
-	rows, err := q(gowk.DB(ctx)).ListFilesByDriverId(ctx, pi(int64(driverId)))
+	rows, err := q(ctx).ListFilesByDriverId(ctx, pi(int64(driverId)))
 	if err != nil {
 		return nil, err
 	}
@@ -265,11 +263,11 @@ func (r *File) ListByDriverId(ctx context.Context, driverId uint64) ([]*model.Fi
 }
 
 func (r *File) CountByDriverId(ctx context.Context, driverId uint64) (int64, error) {
-	return q(gowk.DB(ctx)).CountFilesByDriverId(ctx, pi(int64(driverId)))
+	return q(ctx).CountFilesByDriverId(ctx, pi(int64(driverId)))
 }
 
 func (r *File) ListForMigration(ctx context.Context, driverId uint64) ([]*model.File, error) {
-	rows, err := q(gowk.DB(ctx)).ListFilesForMigration(ctx, pi(int64(driverId)))
+	rows, err := q(ctx).ListFilesForMigration(ctx, pi(int64(driverId)))
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +289,7 @@ func (r *File) ListForMigration(ctx context.Context, driverId uint64) ([]*model.
 }
 
 func (r *File) UpdateStorage(ctx context.Context, fileId, driverId uint64, dir, path string) error {
-	return q(gowk.DB(ctx)).UpdateFileStorage(ctx, idb.UpdateFileStorageParams{
+	return q(ctx).UpdateFileStorage(ctx, idb.UpdateFileStorageParams{
 		DriverID: pi(int64(driverId)),
 		Dir:      pt(dir),
 		Path:     pt(path),
@@ -300,12 +298,12 @@ func (r *File) UpdateStorage(ctx context.Context, fileId, driverId uint64, dir, 
 }
 
 func (r *File) DeleteProcesses(ctx context.Context, fileId uint64) error {
-	return q(gowk.DB(ctx)).DeleteProcessesByFileId(ctx, pi(int64(fileId)))
+	return q(ctx).DeleteProcessesByFileId(ctx, pi(int64(fileId)))
 }
 
 func (r *File) loadWithProcess(ctx context.Context, row idb.File) (*model.File, error) {
 	m := toModelFile(row)
-	procs, err := q(gowk.DB(ctx)).GetProcessesByFileId(ctx, pi(int64(m.Id)))
+	procs, err := q(ctx).GetProcessesByFileId(ctx, pi(int64(m.Id)))
 	if err != nil {
 		return m, nil
 	}
