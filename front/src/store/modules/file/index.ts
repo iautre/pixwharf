@@ -23,7 +23,7 @@ interface FileState {
 }
 
 function fetchSts(appId: number | null) {
-  const url = appId ? `/api/file/sts?appId=${appId}` : '/api/file/sts'
+  const url = appId ? `/api/sts-tokens?appId=${appId}` : '/api/sts-tokens'
   return axios.get<STSToken>(url)
 }
 

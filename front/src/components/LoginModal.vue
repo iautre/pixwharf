@@ -161,7 +161,7 @@ let timer: number | undefined
 onMounted(async () => {
   try {
     const res: any = await getFederatedProviders()
-    providers.value = (res?.data ?? res) ?? []
+    providers.value = res?.data?.items ?? res?.items ?? []
   } catch {
     /* 第三方登录不可用时静默降级 */
   }

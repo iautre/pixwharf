@@ -100,8 +100,8 @@ onMounted(() => {
 
 const userInitial = computed(() => (userStore.nickname || '·').slice(0, 1).toUpperCase())
 
-function logout() {
-  userStore.logout()
+async function logout() {
+  await userStore.logout()
   router.push('/')
 }
 </script>

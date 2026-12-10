@@ -157,6 +157,16 @@ func (c *FileHandler) Save(ctx *gin.Context) {
 	})
 }
 
+// Create 统一处理文件创建：multipart 直接上传，JSON 登记已上传到对象存储的对象。
+// 两种表示都是同一资源集合 POST /api/files，由 Content-Type 区分。
+func (c *FileHandler) Create(ctx *gin.Context) {
+	if strings.HasPrefix(strings.ToLower(ctx.ContentType()), "multipart/form-data") {
+		c.Upload(ctx)
+		return
+	}
+	c.Save(ctx)
+}
+
 func (c *FileHandler) Process(ctx *gin.Context) {
 	var params dto.ProcessParams
 	if err := ctx.ShouldBind(&params); err != nil {

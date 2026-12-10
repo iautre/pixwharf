@@ -285,7 +285,7 @@ async function fetchAll() {
   loading.value = true
   try {
     const res: any = await listProviders()
-    providers.value = (res?.data ?? res) ?? []
+    providers.value = res?.data?.items ?? res?.items ?? []
   } catch {
     /* 拦截器已提示 */
   } finally {

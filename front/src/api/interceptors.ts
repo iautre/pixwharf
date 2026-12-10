@@ -50,9 +50,10 @@ let loginPromise: Promise<string> | null = null
 axios.interceptors.response.use(
   (response: AxiosResponse<any>) => {
     const { data, status, config } = response
-    if (config.responseType === 'blob' && status === 200) return response
+    // 204 无响应体；blob 响应要保留原生 response 给调用方读取流。
+    if (status === 204 || (config.responseType === 'blob' && status === 200)) return response
     const res = data
-    if (res.code !== 0) {
+    if (!res || typeof res !== 'object' || res.code !== 0) {
       const msg = pickMessage(res, '请求出错')
       toast.error(msg)
       const err = friendly({ response: { data: res, status } }, msg)
@@ -63,7 +64,8 @@ axios.interceptors.response.use(
   async (error) => {
     const url: string = error?.config?.url ?? ''
     // 登录/验证码接口的失败由调用方就地展示，不弹 toast、不触发重新登录
-    const isAuthPath = url.includes('/api/auth/login') || url.includes('/api/auth/verification')
+    const isAuthPath = ['/api/v1/sessions', '/api/v1/verification-codes', '/api/v1/registrations']
+      .some((path) => url.includes(path)) || url.includes('/api/auth/')
 
     if (error?.response?.status === 401 && !isAuthPath) {
       // 只弹一次弹层，多个并发 401 共用同一个 promise

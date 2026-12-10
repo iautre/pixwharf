@@ -2,6 +2,7 @@ package handler
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/iautre/gowk"
@@ -55,7 +56,24 @@ func (m *MigrationHandler) Get(ctx *gin.Context) {
 	gowk.Success(ctx, task)
 }
 
-// Cancel 取消进行中的任务
+// Update 通过 PATCH /migrations/:id 修改任务状态；当前只支持取消。
+func (m *MigrationHandler) Update(ctx *gin.Context) {
+	var body struct {
+		Status string `json:"status"`
+	}
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Error(err)
+		return
+	}
+	switch strings.ToLower(body.Status) {
+	case "cancel", "cancelled", "canceled":
+		m.Cancel(ctx)
+	default:
+		ctx.Error(gowk.NewError("status 仅支持 cancelled"))
+	}
+}
+
+// Cancel 取消进行中的任务（兼容旧路径）
 func (m *MigrationHandler) Cancel(ctx *gin.Context) {
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
