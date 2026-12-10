@@ -19,21 +19,29 @@
 
 ## 一键发布
 
-在项目根目录：
+推送 `main` 到 CNB：
+
+```bash
+git push origin main
+```
+
+CNB 收到 push 后按 `.cnb.yml` 构建 `linux/amd64` 镜像，并推送到 `docker.cnb.cool/autre/pixwharf:latest`（同时打一个 `sha-<短提交>` 标签）。
+
+等 CNB 构建完成后，在本地执行：
 
 ```bash
 make deploy
 ```
 
-链路：`docker build`（镜像内先用 node 构建前端、再编译 Go，`linux/amd64`）→ `docker save | ssh <host> docker load` → 服务器上删旧容器、起新容器。
+链路：服务器 `docker pull docker.cnb.cool/autre/pixwharf:latest` → 删旧容器 → 起新容器。本地不再需要 Docker；服务器需已登录 `docker.cnb.cool`。
 
 单独执行的几个目标：
 
 ```bash
-make build               # 只构建镜像
 make -s restart          # 镜像已在服务器上时，只重建容器
 make logs                # 看服务器日志
 make stop                # 停掉容器
+make build               # 本地构建镜像（离线/调试用，正常发布不需要）
 ```
 
 `make deploy` / `make restart` 从项目根目录的 `.env`（已 gitignore）读变量，也可以命令行覆盖：
@@ -54,13 +62,12 @@ make stop                # 停掉容器
 
 和 `make deploy` 二选一。compose 的好处是变量从 `.env` 读，不用拼进 `docker run` 参数——拼进去的话密码会出现在服务器的 `ps` 和 `docker inspect` 输出里。
 
-镜像仍然在本地构建，服务器上只要 Docker：
+镜像同样来自 CNB，服务器上只要 Docker：
 
 ```bash
-make build
-docker save pixwharf | ssh <host> docker load
 scp compose.yaml <host>:<deploy-dir>/compose.yaml
 scp .env <host>:<deploy-dir>/.env && ssh <host> chmod 600 <deploy-dir>/.env
+ssh <host> "cd <deploy-dir> && docker compose pull"
 ```
 
 服务器上：

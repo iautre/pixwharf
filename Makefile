@@ -1,4 +1,7 @@
 IMAGE             := pixwharf
+# 镜像由 CNB 推送 main 后自动构建并推送，服务器只负责拉取。
+REGISTRY          ?= docker.cnb.cool/autre
+IMG               := $(REGISTRY)/$(IMAGE)
 # 构建上下文永远锚定 Makefile 所在的这个目录（项目根）。
 # 就算在父目录里用 `make -f pixwharf/Makefile` 调用，
 # 也不会把整个父目录当上下文打包。
@@ -37,14 +40,14 @@ sqlc:
 	@sed -i.bak '/"github.com\/jackc\/pgtype"$$/d' internal/dbsqlite/*.go && rm -f internal/dbsqlite/*.bak
 	gofmt -w internal/dbsqlite/*.go
 
-## 构建镜像（前端在镜像内用 node 构建）
+## 本地构建镜像（离线/调试用；正常发布由 CNB 构建并推送）
 build:
 	GO_IMAGE=$(GO_IMAGE) NODE_IMAGE=$(NODE_IMAGE) $(ROOT)scripts/build-release.sh
 
-## 构建 → 传输 → 服务器重启容器（一键部署）
-deploy: build check-server
-	@echo ">>> 传输镜像到服务器..."
-	docker save $(IMAGE) | ssh $(SERVER) "docker load"
+## 服务器拉取 CNB 构建好的镜像并重启容器（一键部署）
+deploy: check-server
+	@echo ">>> 服务器拉取镜像 $(IMG):latest..."
+	ssh $(SERVER) "docker pull $(IMG):latest"
 	@echo ">>> 重启容器..."
 	$(MAKE) restart
 
@@ -67,7 +70,7 @@ restart: check-env check-server
 			-e SERVER_DOMAIN="$(SERVER_DOMAIN)" \
 			-e BASE_URL="$(BASE_URL)" \
 			$(if $(AUTH_ENCRYPTION_KEY),-e AUTH_ENCRYPTION_KEY="$(AUTH_ENCRYPTION_KEY)") \
-			$(IMAGE):latest \
+			$(IMG):latest \
 	'
 	@echo ">>> 容器已启动，查看日志:"
 	$(MAKE) logs
