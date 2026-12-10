@@ -30,7 +30,7 @@ SQLITE_READ_CONNS  ?=
 # 部署密钥从 gitignore 的 .env 读取（DATABASE_DSN 等）
 -include .env
 
-.PHONY: build deploy restart logs stop sqlc check-env check-server
+.PHONY: build cnb-build deploy restart logs stop sqlc check-env check-server
 
 ## 生成 SQL 代码（PostgreSQL + SQLite 两套）
 sqlc:
@@ -43,6 +43,10 @@ sqlc:
 ## 本地构建镜像（离线/调试用；正常发布由 CNB 构建并推送）
 build:
 	GO_IMAGE=$(GO_IMAGE) NODE_IMAGE=$(NODE_IMAGE) $(ROOT)scripts/build-release.sh
+
+## 触发 CNB 云端构建（api_trigger），等镜像产出后再部署
+cnb-build:
+	@bash $(ROOT)scripts/cnb-build.sh
 
 ## 服务器拉取 CNB 构建好的镜像并重启容器（一键部署）
 deploy: check-server

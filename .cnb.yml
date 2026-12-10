@@ -11,3 +11,15 @@ main:
               --tag "${image}:latest" \
               --tag "${image}:sha-${CNB_COMMIT_SHORT}" \
               --push .
+  api_trigger:
+    - services:
+        - docker
+      stages:
+        - name: Build and push image
+          script: |
+            image="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}"
+            docker buildx build \
+              --platform linux/amd64 \
+              --tag "${image}:latest" \
+              --tag "${image}:sha-${CNB_COMMIT_SHORT}" \
+              --push .
