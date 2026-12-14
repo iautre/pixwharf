@@ -19,4 +19,5 @@ conf.local.*
 internal/web/dist
 # compose 挂载的 local 驱动数据目录
 data/
-pixwharf
+# 根目录编译出的二进制（只匹配根目录，不能写 pixwharf，否则会忽略 skills/pixwharf）
+/pixwharf

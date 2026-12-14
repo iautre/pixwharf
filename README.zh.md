@@ -123,6 +123,18 @@ compose 的两个坑：`.env` 里的 `$` 会被插值，密码含 `$` 要用单�
 
 其余账号接口（Passkey、TOTP、provider 管理等）见 auth 文档。
 
+## AI Skill
+
+[`skills/pixwharf/`](skills/pixwharf/) 是一个 skill，让 AI 助手知道 pixwharf 是什么、能干什么、怎么通过 MCP 工具或 REST API 操作它。内容全是 Markdown，安装只是复制文件，不执行任何东西。
+
+一条命令安装：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iautre/pixwharf/main/skills/pixwharf/install.sh | bash
+```
+
+装到 `~/.workbuddy/skills/pixwharf`，重启客户端后技能列表才会刷新，再到 **设置 → 技能 → 已安装** 确认。仓库克隆后也可以直接跑 `bash skills/pixwharf/install.sh`。已装过同名的会自动备份，不会覆盖；目标目录与镜像地址等选项见 [skills/pixwharf/README.md](skills/pixwharf/README.md)。
+
 ## 部署
 
 生产环境用 CNB 构建镜像、服务器拉取启动；配置和步骤见 [DEPLOY.md](DEPLOY.md)。

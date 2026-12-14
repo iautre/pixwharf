@@ -123,6 +123,18 @@ Authentication endpoints live under `/api/v1`, provided by [auth](https://github
 
 Other account endpoints (Passkey, TOTP, provider management) are documented in auth.
 
+## AI skill
+
+[`skills/pixwharf/`](skills/pixwharf/) ships a skill that teaches an AI assistant what pixwharf is, what it can do, and how to drive it through MCP tools or the REST API. It is plain Markdown — installing it only copies files, nothing is executed.
+
+One command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iautre/pixwharf/main/skills/pixwharf/install.sh | bash
+```
+
+This installs into `~/.workbuddy/skills/pixwharf`; restart the client so the skill list reloads, then check **Settings → Skills → Installed**. From a clone, run `bash skills/pixwharf/install.sh` instead. An existing install is backed up rather than overwritten; see [skills/pixwharf/README.md](skills/pixwharf/README.md) for destination and mirror options.
+
 ## Deployment
 
 Production builds the image on CNB and the server pulls it; see [DEPLOY.md](DEPLOY.md) for configuration and steps.
