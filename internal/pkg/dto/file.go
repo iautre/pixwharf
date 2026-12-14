@@ -54,3 +54,9 @@ type ProcessParams struct {
 	Ids  []uint64 `json:"ids"`
 	Keys []string `json:"keys"`
 }
+
+// ImportURLParams 从远程 URL 导入文件（粘贴 URL / 网页复制图片）。
+type ImportURLParams struct {
+	URL  string `json:"url" form:"url"`
+	Name string `json:"name" form:"name"`
+}

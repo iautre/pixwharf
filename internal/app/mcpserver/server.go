@@ -34,4 +34,32 @@ func (s *Server) RegisterMCPTools(server *mcp.Server) {
 		Name:        "pixwharf_get_file_info",
 		Description: "按 key 获取单个文件信息",
 	}, s.fileInfo)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_search_files",
+		Description: "分页搜索文件，支持文件名模糊搜索与标签筛选",
+	}, s.searchFiles)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_get_file_url",
+		Description: "按 key 获取文件外链与缩略图地址",
+	}, s.getFileURL)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_read_file",
+		Description: "按 key 读取文件内容：图片返回图像，文本返回正文，其余返回 base64",
+	}, s.readFile)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_upload_file",
+		Description: "上传文件：传入文件名与 base64 内容，存入当前用户的默认应用与绑定驱动",
+	}, s.uploadFile)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_update_file",
+		Description: "更新文件的备注与标签",
+	}, s.updateFile)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_delete_file",
+		Description: "按 key 删除文件",
+	}, s.deleteFile)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "pixwharf_recognize_file",
+		Description: "用 AI 为图片生成标签与备注（需配置 AI_API_KEY）",
+	}, s.recognizeFile)
 }

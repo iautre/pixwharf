@@ -257,6 +257,30 @@ func (c *FileHandler) Upload(ctx *gin.Context) {
 	})
 }
 
+// ImportURL 从远程 URL 导入文件（粘贴 URL / 网页复制图片）。
+// 走与上传相同的 app/driver 上下文与 Upload 链路，因此去重、EXIF、衍生图处理一致。
+func (c *FileHandler) ImportURL(ctx *gin.Context) {
+	var params dto.ImportURLParams
+	if err := ctx.ShouldBind(&params); err != nil {
+		ctx.Error(err)
+		return
+	}
+	var svc service.FileService
+	file, err := svc.ImportFromURL(ctx, &params)
+	if err != nil {
+		ctx.Error(err)
+		return
+	}
+	gowk.Success(ctx, &FileRes{
+		Url:  buildFileUrl(file.GetKey()),
+		Name: file.Name,
+		Size: file.Size,
+		Key:  file.GetKey(),
+		Md5:  file.Md5,
+		Mime: file.Mime,
+	})
+}
+
 func bindUploadParams(ctx *gin.Context, fh *multipart.FileHeader) *dto.SaveFileParams {
 	params := &dto.SaveFileParams{
 		Name:    formValue(ctx, "name", fh.Filename),

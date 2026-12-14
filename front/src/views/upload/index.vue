@@ -10,7 +10,7 @@
         把图片丢进来
       </h1>
       <p class="mt-3 text-[13px] leading-relaxed text-ink-soft">
-        拖拽、点选，或直接粘贴截图
+        拖拽、点选、粘贴截图或图片链接
         <kbd class="ml-1.5 inline-flex -translate-y-px items-center border border-line bg-white px-1.5 py-[3px] font-mono text-[10px] tracking-[0.1em] text-muted">⌘V</kbd>
       </p>
 
@@ -56,7 +56,7 @@
               {{ dragging ? '松手即可上传' : '点击选择文件，或拖到这里' }}
             </p>
             <p class="mt-2 font-mono text-[10px] tracking-[0.18em] text-muted">
-              JPG · PNG · WEBP · GIF · MP4
+              JPG · PNG · WEBP · GIF · MP4 · URL
             </p>
           </div>
         </div>
@@ -105,8 +105,11 @@
               <div class="min-w-0 flex-1">
                 <p class="truncate text-[12.5px] text-ink">{{ item.name }}</p>
                 <p class="mt-0.5 font-mono text-[10px] tracking-[0.08em] text-muted">
-                  {{ formatSize(item.size) }}
-                  <template v-if="item.status === 'uploading'"> · {{ item.percent }}%</template>
+                  <template v-if="item.sourceUrl">远程导入</template>
+                  <template v-else>{{ formatSize(item.size) }}</template>
+                  <template v-if="item.status === 'uploading'">
+                    · {{ item.sourceUrl ? '下载中' : `${item.percent}%` }}
+                  </template>
                   <span v-else-if="item.status === 'done'" class="text-accent"> · 已上传</span>
                   <span v-else-if="item.status === 'error'" class="text-danger"> · {{ item.error }}</span>
                   <span v-else> · 等待中</span>
@@ -137,8 +140,12 @@
             </div>
 
             <!-- 进度细线 -->
-            <div v-if="item.status === 'uploading'" class="mt-2.5 ml-8 h-px bg-line">
-              <div class="h-px bg-accent transition-[width] duration-200" :style="{ width: `${item.percent}%` }" />
+            <div v-if="item.status === 'uploading'" class="mt-2.5 ml-8 h-px overflow-hidden bg-line">
+              <div
+                class="h-px bg-accent transition-[width] duration-200"
+                :class="item.sourceUrl ? 'w-1/3 animate-pulse' : ''"
+                :style="item.sourceUrl ? undefined : { width: `${item.percent}%` }"
+              />
             </div>
           </li>
         </ul>
@@ -171,7 +178,9 @@ type Status = 'waiting' | 'uploading' | 'done' | 'error'
 
 interface UploadItem {
   id: number
-  file: File
+  file?: File
+  /** 远程来源：粘贴 URL / 从网页复制的图片；走服务端导入 */
+  sourceUrl?: string
   preview: string | null
   name: string
   size: number
@@ -213,6 +222,13 @@ function onInput(e: Event) {
   if (inputRef.value) inputRef.value.value = ''
 }
 
+/** 入队一个上传项：必须是 reactive，否则运行时改 percent/status 不触发渲染。 */
+function enqueue(build: (id: number) => UploadItem) {
+  const item = reactive(build(++seq))
+  items.value.push(item)
+  pending.push(item)
+}
+
 async function addFiles(files: File[]) {
   if (!userStore.isLoggedIn) {
     await requireLogin()
@@ -220,12 +236,8 @@ async function addFiles(files: File[]) {
 
   const soloCopy = files.length === 1
   for (const file of files) {
-    // 必须是 reactive：items 是 ref 数组，push 普通对象后模板读到的是
-    // Vue 自动包的 proxy，而 pending/runtime 里持有的是原始对象。
-    // 用原始引用改 percent/status 不会触发渲染，进度会一直停在 0%。
-    // 直接 reactive 后两者指向同一个代理对象，改动才看得见。
-    const item = reactive<UploadItem>({
-      id: ++seq,
+    enqueue(id => ({
+      id,
       file,
       preview: isImage(file) ? URL.createObjectURL(file) : null,
       name: normalizeName(file),
@@ -233,11 +245,46 @@ async function addFiles(files: File[]) {
       percent: 0,
       status: 'waiting',
       soloCopy,
-    })
-    items.value.push(item)
-    pending.push(item)
+    }))
   }
   pump()
+}
+
+/** 从 URL 导入（粘贴图片链接 / 网页复制的图片）：服务端下载，前端只拿到结果。 */
+async function addUrls(urls: string[]) {
+  if (!urls.length) return
+  if (!userStore.isLoggedIn) {
+    await requireLogin()
+  }
+
+  const soloCopy = urls.length === 1
+  for (const raw of urls) {
+    const url = raw.trim()
+    if (!/^https?:\/\//i.test(url)) continue
+    enqueue(id => ({
+      id,
+      sourceUrl: url,
+      preview: null,
+      name: nameFromUrl(url),
+      size: 0,
+      percent: 0,
+      status: 'waiting',
+      soloCopy,
+    }))
+  }
+  pump()
+}
+
+/** 从 URL 路径猜文件名；猜不到就用带时间戳的名字。 */
+function nameFromUrl(url: string) {
+  try {
+    const u = new URL(url)
+    const base = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '')
+    if (base && /\.[a-z0-9]{2,8}$/i.test(base)) return base
+  } catch { /* 交给后端兜底 */ }
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `url-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`
 }
 
 /** 粘贴来的图片统一改成 timestamp 名字，避免一堆 image.png 撞名 */
@@ -266,9 +313,11 @@ async function runUpload(item: UploadItem) {
   item.status = 'uploading'
   item.percent = 0
   try {
-    const info = await fileStore.upload(item.file, null, (p) => {
-      item.percent = p
-    })
+    const info = item.sourceUrl
+      ? await fileStore.importFromUrl(item.sourceUrl, item.name)
+      : await fileStore.upload(item.file!, null, (p) => {
+        item.percent = p
+      })
     item.status = 'done'
     item.url = info.url
     item.percent = 100
@@ -320,10 +369,49 @@ async function copyMarkdown(item: UploadItem) {
   if (await copyText(`![${item.name}](${item.url})`)) toast.success('Markdown 已复制')
 }
 
+/* ---------- URL 解析：粘贴文本 / 网页复制的图片 ---------- */
+
+/** 从一段文本里挑出 http(s) URL。兼容 text/uri-list 的多行、注释行。 */
+function urlsFromText(text: string): string[] {
+  const out: string[] = []
+  for (const line of text.split(/\r?\n/)) {
+    const v = line.trim()
+    if (!v || v.startsWith('#')) continue
+    if (/^https?:\/\/\S+$/i.test(v) && !out.includes(v)) out.push(v)
+  }
+  return out
+}
+
+/** 网页里复制图片时，剪贴板常只有 HTML(<img src>) 而没有 File。 */
+function urlsFromHTML(html: string): string[] {
+  const out: string[] = []
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    doc.querySelectorAll('img[src]').forEach((el) => {
+      const src = el.getAttribute('src') || ''
+      if (/^https?:\/\/\S+$/i.test(src) && !out.includes(src)) out.push(src)
+    })
+  } catch { /* HTML 解析失败就忽略，交给纯文本兜底 */ }
+  return out
+}
+
+/** 按 uri-list → HTML → 纯文本 的优先级取图片链接，去重。 */
+function urlsFromData(dt: DataTransfer | null): string[] {
+  if (!dt) return []
+  const out: string[] = []
+  const merge = (list: string[]) => list.forEach(u => { if (!out.includes(u)) out.push(u) })
+  merge(urlsFromText(dt.getData('text/uri-list')))
+  merge(urlsFromHTML(dt.getData('text/html')))
+  merge(urlsFromText(dt.getData('text/plain')))
+  return out
+}
+
 /* ---------- 全窗口拖放 ---------- */
 
 function hasFiles(e: DragEvent) {
-  return Array.from(e.dataTransfer?.types ?? []).includes('Files')
+  const types = Array.from(e.dataTransfer?.types ?? [])
+  // 从网页拖图片过来时可能是 uri-list / text-html，而不是 Files。
+  return types.includes('Files') || types.includes('text/uri-list') || types.includes('text/html')
 }
 
 function onDragEnter(e: DragEvent) {
@@ -345,17 +433,41 @@ function onDrop(e: DragEvent) {
   e.preventDefault()
   dragDepth = 0
   dragging.value = false
-  const files = Array.from(e.dataTransfer?.files ?? [])
-  if (files.length) void addFiles(files)
+  const dt = e.dataTransfer
+  const files = Array.from(dt?.files ?? [])
+  if (files.length) {
+    void addFiles(files)
+    return
+  }
+  // 拖网页图片：没有 File 时从 uri-list / HTML 里取链接走服务端导入
+  const urls = urlsFromData(dt)
+  if (urls.length) void addUrls(urls)
 }
 
 /* ---------- 粘贴 ---------- */
 
+function isTypingTarget(target: EventTarget | null) {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  const tag = el.tagName?.toLowerCase()
+  return tag === 'input' || tag === 'textarea' || el.isContentEditable === true
+}
+
 function onPaste(e: ClipboardEvent) {
-  const files = Array.from(e.clipboardData?.files ?? [])
+  // 在输入框里粘贴（如登录框、搜索框）应走默认行为，别被当成图片链接上传
+  if (isTypingTarget(e.target)) return
+  const dt = e.clipboardData
+  const files = Array.from(dt?.files ?? [])
   if (files.length) {
     e.preventDefault()
     void addFiles(files)
+    return
+  }
+  // 没有文件就试 URL：普通图片链接、uri-list、或网页复制的 <img src>。
+  const urls = urlsFromData(dt)
+  if (urls.length) {
+    e.preventDefault()
+    void addUrls(urls)
   }
 }
 

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import OSS from 'ali-oss'
 import axios from 'axios'
 import exifr from 'exifr'
-import { saveFile, getFileList, deleteFile, uploadFile } from '@/api/file'
+import { saveFile, getFileList, deleteFile, uploadFile, importFileFromUrl } from '@/api/file'
 import type { FileInfo, FileParam, FileListResult } from '@/types/file'
 import type { STSToken } from '@/types/driver'
 
@@ -253,6 +253,14 @@ export const useFileStore = defineStore('file', {
       const info: FileInfo = (res as any).data ?? res
       this.files.unshift(info)
       report(100)
+      return info
+    },
+
+    /** 服务端从 URL 下载并入库，复用与 upload 相同的 FileService 链路。 */
+    async importFromUrl(url: string, name?: string): Promise<FileInfo> {
+      const res = await importFileFromUrl(url, name)
+      const info: FileInfo = (res as any).data ?? res
+      this.files.unshift(info)
       return info
     },
 

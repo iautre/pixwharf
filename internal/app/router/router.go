@@ -107,6 +107,8 @@ func Routers() *gin.Engine {
 	api.DELETE("/files/:key", fileHandler.Delete)
 	api.POST("/files/:key/ai-suggestions", fileHandler.AIRecognize)
 	api.POST("/file-processes", fileHandler.Process)
+	// 远程 URL 导入：与上传共享 app/driver 上下文，但不经过 multipart 校验。
+	api.POST("/file-imports", append(stsChain, fileHandler.ImportURL)...)
 
 	api.GET("/apps", appHandler.List)
 	api.POST("/apps", appHandler.Add)

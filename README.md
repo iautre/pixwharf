@@ -1,54 +1,56 @@
 # pixwharf
 
-自托管的图床 / 文件床。前端编进后端二进制，部署只需要一个可执行文件加一份环境变量。数据库可选 PostgreSQL 或 SQLite。
+A self-hosted image / file host. The frontend is compiled into the backend binary, so deployment is one executable plus a set of environment variables. Use PostgreSQL or SQLite as the database.
 
-[English](README.en.md)
+[简体中文](README.zh.md)
 
-## 功能
+## Features
 
-**上传与图库**
-- 拖拽、粘贴、多选上传，图片和视频都行；上传前在浏览器里读 EXIF：拍摄时间、相机、镜头、GPS
-- 图库分页浏览、文件名搜索、标签筛选，大图灯箱、单张删除
-- 外链 `/{key}/{tp}` 302 到对象存储；加 `?w=200|400|800` 出缩略图，**不带 `w` 永远是原图**
+**Upload & library**
+- Five ways to add files: file picker, paste a file, paste an image URL, copy an image from another web page, and drag-and-drop
+- EXIF read in the browser before upload: capture time, camera, lens, GPS
+- Pasted URLs are downloaded server-side (`POST /api/file-imports`) to avoid browser CORS limits
+- Paginated library with filename search, tag filters, lightbox, and single-file delete
+- Public links `/{key}/{tp}` redirect to object storage; append `?w=200|400|800` for a thumbnail — **without `w` it is always the original**
 
-**多种存储，前端直传**
-- 阿里云 OSS、腾讯云 COS、本地目录可同时配多个
-- 后端签发 STS 临时凭证，文件直传对象存储，不经过服务端
-- 每个驱动单独配访问域名、CDN 域名、图片样式
+**Multiple storage drivers, direct upload**
+- Aliyun OSS, Tencent COS, and local directory, any number at once
+- Backend signs STS temporary credentials; files go straight to object storage, never through the server
+- Per-driver access domain, CDN domain, and image style
 
-**驱动间迁移**
-- `copy`：逐个复制对象到目标驱动，可选删源
-- `switch`：只改文件指向、不复制数据，适合已用 rclone / ossutil 同步过的场景
-- 后台任务，前端轮询进度，支持取消，失败明细落库
+**Migration between drivers**
+- `copy`: copy each object to the target driver, optionally delete the source
+- `switch`: only repoint files, no data copy — for buckets already synced with rclone / ossutil
+- Background tasks with progress polling, cancellation, and persisted failure details
 
-**给别人用**
-- 应用 + key/secret：外部系统带 `X-App-Secret` 头即可调用上传与 STS 接口
-- `/mcp` 暴露四个只读工具：应用列表、驱动列表、文件列表、文件详情
+**For external systems**
+- Apps with key/secret: call upload and STS endpoints with an `X-App-Secret` header
+- `/mcp` exposes tools for apps, drivers, and files: list / search files, get info / URL, read content (images returned inline), upload, update metadata, delete, and AI tagging
 
-**AI 打标（可选）**
-- 接 OpenAI 兼容视觉接口，给单张图生成中文标签和一句话描述；不配 `AI_API_KEY` 就不启用
+**AI tagging (optional)**
+- OpenAI-compatible vision endpoint generates Chinese tags and a one-line description; disabled when `AI_API_KEY` is unset
 
-**认证**
-- 账号 + 验证码登录 / 注册，支持 Passkey 与 TOTP
-- 可接第三方 OIDC 登录（Google、GitLab、Keycloak 等）
-- 第一个注册的账号自动成为管理员
+**Authentication**
+- Account + verification-code login / registration, with Passkey and TOTP support
+- Third-party OIDC login (Google, GitLab, Keycloak, etc.)
+- The first registered account becomes admin
 
-## 快速开始
+## Quick start
 
-准备 PostgreSQL + Redis，或者只准备 Redis 用 SQLite。首次启动自动建表，不用导 SQL。镜像基于 scratch，约 46MB。
+Prepare PostgreSQL + Redis, or just Redis if using SQLite. Tables are created on first start; no SQL import needed. The image is based on scratch and is about 46MB.
 
 ```bash
 cp .env.example .env
-# 至少填 REDIS_ADDR 和 SERVER_DOMAIN；数据库二选一：
-#   PostgreSQL：填 DATABASE_DSN，DATABASE_DRIVER 留空
-#   SQLite：清空 DATABASE_DSN，填 DATABASE_DRIVER=sqlite 和 SQLITE_PATH
-make build                    # 前端在镜像里编译，宿主机不用装 node
+# At minimum set REDIS_ADDR and SERVER_DOMAIN; pick one database:
+#   PostgreSQL: set DATABASE_DSN, leave DATABASE_DRIVER empty
+#   SQLite: clear DATABASE_DSN, set DATABASE_DRIVER=sqlite and SQLITE_PATH
+make build                    # frontend is built inside the image; no local node needed
 docker compose up -d
 ```
 
-打开 `http://localhost:8080`，第一个注册的账号就是管理员。进控制台后在「存储驱动」里加一个驱动才能上传。
+Open `http://localhost:8080`. The first registered account is the admin. Add a storage driver in the console before uploading.
 
-直接跑镜像也可以（镜像里固定监听 `:80`）：
+You can also run the image directly (it always listens on `:80` internally):
 
 ```bash
 docker run -d -p 8080:80 \
@@ -59,70 +61,71 @@ docker run -d -p 8080:80 \
   pixwharf
 ```
 
-`docker run` 不读 `.env`：要么 `-e` 逐个给，要么 `--env-file .env`。后者不做 `$` 解释，也不会去掉引号，值本身不要加引号。
+`docker run` does not read `.env`: pass variables with `-e` or `--env-file .env`. The latter does no `$` interpolation and keeps quotes, so do not quote the values.
 
-本地开发（不 build 镜像）跑 `go run .`，监听地址取 `HTTP_SERVER_ADDR`，默认 `:3030`。
+For local development without an image, run `go run .`; the listen address comes from `HTTP_SERVER_ADDR` (default `:3030`).
 
-## 常用操作
+## Common tasks
 
-**传图**：首页拖拽 / 粘贴 / 选文件即可。每项显示上传进度，完成后拿到形如 `https://你的域名/{key}/1` 的外链。
+**Upload**: drop, paste, or pick files on the home page. Progress is shown per item; when done you get a link like `https://your-domain/{key}/1`.
 
-**缩略图**：外链后加 `?w=200`、`?w=400`、`?w=800`。OSS / COS 走对象存储的图片处理，local 驱动自动降级为原图。
+**Thumbnails**: append `?w=200`, `?w=400`, or `?w=800`. OSS / COS use object-storage image processing; the local driver falls back to the original.
 
-**AI 打标**：在控制台图片详情里点「AI 识别」。需要先配 `AI_API_KEY`，可改 `AI_API_BASE` 和 `AI_MODEL`。
+**AI tagging**: open a file in the console and click "AI recognize". Requires `AI_API_KEY`; `AI_API_BASE` and `AI_MODEL` are configurable.
 
-**外部系统调用**：在控制台建应用拿到 key/secret，请求带 `X-App-Secret` 头：
-- `GET /sts/{appKey}` 换 STS 临时凭证
-- `POST /sts/{appKey}` 登记已上传对象
-- `POST /upload/{appKey}` 服务端直传
+**External systems**: create an app in the console to get a key/secret, then send the `X-App-Secret` header:
+- `GET /sts/{appKey}` — exchange for STS credentials
+- `POST /sts/{appKey}` — register an already-uploaded object
+- `POST /upload/{appKey}` — server-side upload
 
-**MCP**：客户端指向 `http://localhost:8080/mcp`（Streamable HTTP），用浏览器会话或 Bearer token 鉴权。
+**MCP**: point your client at `http://localhost:8080/mcp` (Streamable HTTP), authenticated with a browser session or Bearer token.
 
-## 配置
+## Configuration
 
-全部通过环境变量，完整清单和默认值见 [`.env.example`](.env.example)。几个要点：
+Everything is configured with environment variables; see [`.env.example`](.env.example) for the full list and defaults. Key points:
 
-- `DATABASE_DSN` / `DATABASE_DRIVER` / `SQLITE_PATH`：数据库二选一，切换驱动**不会迁移数据**，两个库互不通用。
-- `SERVER_DOMAIN`：生成图片外链用的域名，改完要重启容器。
-- `BASE_URL`：对外访问地址，走 https 必填，否则写操作会被同源校验拦成 403。
-- `AUTH_ENCRYPTION_KEY`：`BASE_URL` 为 https 时必填，32 字节 base64 / hex（`openssl rand -base64 32`）；启用后不可更换。
-- 反向代理接入时注释掉 `compose.yaml` 的 `ports`，改用末尾的 `docker_net` 外部网络。
+- `DATABASE_DSN` / `DATABASE_DRIVER` / `SQLITE_PATH`: pick one database. Switching drivers **does not migrate data**; the two stores are not interchangeable.
+- `SERVER_DOMAIN`: domain used for generated image links; restart the container after changing it.
+- `BASE_URL`: public URL, required over https; without it write operations are rejected with 403 by same-origin checks.
+- `AUTH_ENCRYPTION_KEY`: required when `BASE_URL` is https, 32 bytes in base64 / hex (`openssl rand -base64 32`); cannot be rotated after enabling.
+- Behind a reverse proxy, comment out `ports` in `compose.yaml` and use the external `docker_net` network at the end of the file.
 
-compose 的两个坑：`.env` 里的 `$` 会被插值，密码含 `$` 要用单引号包住；变量名写错只会注入空字符串，改完用 `docker compose config` 核对。
+Two compose gotchas: `$` in `.env` is interpolated, so quote passwords containing `$`; a misspelled variable silently injects an empty string, so check with `docker compose config`.
 
 ## API
 
-业务接口为资源型 REST（复数资源名 + 标准 HTTP 方法，旧单数路径保留兼容）：
+Business endpoints are resource-oriented REST (plural resources, standard HTTP methods; legacy singular paths remain for compatibility):
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 | --- | --- | --- |
-| `GET` / `POST` | `/api/files` | 列表（`page`、`size`、`q`、`tag`）/ 创建 |
-| `GET` / `PATCH` / `DELETE` | `/api/files/:key` | 详情 / 更新 / 删除 |
-| `POST` | `/api/files/:key/ai-suggestions` | AI 生成标签与备注 |
-| `POST` | `/api/file-processes` | 重跑衍生图处理 |
-| `GET` | `/api/sts-tokens` | 当前用户的 STS 凭证 |
-| `GET` / `POST` | `/api/apps`、`/api/drivers` | 应用 / 存储驱动 |
-| `PATCH` / `DELETE` | `/api/apps/:id`、`/api/drivers/:id` | 更新 / 删除 |
-| `GET` / `POST` | `/api/migrations` | 迁移任务列表 / 创建 |
-| `GET` / `PATCH` | `/api/migrations/:id` | 进度 / 取消（`{"status":"cancelled"}`） |
+| `GET` / `POST` | `/api/files` | list (`page`, `size`, `q`, `tag`) / create |
+| `GET` / `PATCH` / `DELETE` | `/api/files/:key` | info / update / delete |
+| `POST` | `/api/files/:key/ai-suggestions` | AI-generated tags and notes |
+| `POST` | `/api/file-processes` | re-run derived-image processing |
+| `POST` | `/api/file-imports` | import from a remote URL (`{"url":"...","name":"..."}`) |
+| `GET` | `/api/sts-tokens` | STS credentials for the current user |
+| `GET` / `POST` | `/api/apps`, `/api/drivers` | apps / storage drivers |
+| `PATCH` / `DELETE` | `/api/apps/:id`, `/api/drivers/:id` | update / delete |
+| `GET` / `POST` | `/api/migrations` | list / create migration tasks |
+| `GET` / `PATCH` | `/api/migrations/:id` | progress / cancel (`{"status":"cancelled"}`) |
 
-认证接口挂在 `/api/v1`（由 [auth](https://github.com/iautre/auth) 提供）：
+Authentication endpoints live under `/api/v1`, provided by [auth](https://github.com/iautre/auth):
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 | --- | --- | --- |
-| `POST` | `/api/v1/sessions` | 登录（`account`+`code` 走 TOTP，`target`+`code` 走邮箱验证码） |
-| `DELETE` | `/api/v1/sessions/current` | 退出 |
-| `POST` | `/api/v1/verification-codes` | 发验证码 |
-| `POST` | `/api/v1/registrations` | 注册 |
-| `GET` | `/api/v1/users/me` | 当前用户 |
-| `GET` | `/api/v1/federated-providers` | 可用的第三方登录 |
-| `GET` | `/federated/:provider/login` | 发起 OIDC 登录 |
+| `POST` | `/api/v1/sessions` | login (`account`+`code` for TOTP, `target`+`code` for email code) |
+| `DELETE` | `/api/v1/sessions/current` | logout |
+| `POST` | `/api/v1/verification-codes` | send a verification code |
+| `POST` | `/api/v1/registrations` | register |
+| `GET` | `/api/v1/users/me` | current user |
+| `GET` | `/api/v1/federated-providers` | available third-party logins |
+| `GET` | `/federated/:provider/login` | start OIDC login |
 
-其余账号接口（Passkey、TOTP、provider 管理等）见 auth 文档。
+Other account endpoints (Passkey, TOTP, provider management) are documented in auth.
 
-## 部署
+## Deployment
 
-生产环境用 CNB 构建镜像、服务器拉取启动；配置和步骤见 [DEPLOY.md](DEPLOY.md)。
+Production builds the image on CNB and the server pulls it; see [DEPLOY.md](DEPLOY.md) for configuration and steps.
 
 ## License
 

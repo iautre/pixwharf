@@ -23,6 +23,11 @@ export function uploadFile(file: File, data: Partial<FileParam>, appId: number |
   })
 }
 
+/** 从远程 URL 导入文件（粘贴 URL / 从网页复制图片），由服务端下载避免 CORS。 */
+export function importFileFromUrl(url: string, name?: string) {
+  return axios.post<FileInfo>('/api/file-imports', { url, name })
+}
+
 export function getFileList(params: { page?: number; size?: number; q?: string; tag?: string } = {}) {
   return axios.get<FileListResult>('/api/files', { params })
 }
